@@ -1,0 +1,9 @@
+/target/
+/dist/
+*.WebView2/
+*.exe
+*.pdb
+*.out
+*.err
+.DS_Store
+Thumbs.db

@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SuperFrame Hub Setup</title>
+<style>
+  :root {
+    --bg: #0c111b;
+    --surface: #131b2b;
+    --surface-2: #192338;
+    --border: rgba(148, 163, 184, 0.16);
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --accent: #22d3ee;
+    --accent-hover: #06b6d4;
+    --accent-text: #06202a;
+    --emerald: #10b981;
+    --danger: #ef4444;
+    --danger-hover: #dc2626;
+    --danger-soft: rgba(239, 68, 68, 0.14);
+    --ok-soft: rgba(16, 185, 129, 0.14);
+    --path-bg: #0a0f18;
+    --shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  }
+
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0891b2;
+      --accent-hover: #0e7490;
+      --accent-text: #ffffff;
+      --emerald: #059669;
+      --danger: #dc2626;
+      --danger-hover: #b91c1c;
+      --danger-soft: rgba(220, 38, 38, 0.1);
+      --ok-soft: rgba(5, 150, 105, 0.1);
+      --path-bg: #f1f5f9;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+    }
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    height: 100%;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+    font-size: 13px;
+    line-height: 1.45;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  .shell {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 20px 24px 18px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .badge {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #22d3ee 0%, #10b981 100%);
+    color: #05161f;
+    font-weight: 800;
+    font-size: 16px;
+    letter-spacing: -0.04em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 6px 18px rgba(34, 211, 238, 0.25);
+  }
+
+  .badge.uninstall {
+    background: linear-gradient(135deg, #ef4444 0%, #f97316 100%);
+    color: #fff;
+    box-shadow: 0 6px 18px rgba(239, 68, 68, 0.22);
+  }
+
+  .title-block {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  h1 {
+    font-size: 17px;
+    font-weight: 650;
+    letter-spacing: -0.015em;
+  }
+
+  .version-pill {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+
+  .subtitle {
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .content {
+    flex: 1;
+    padding: 18px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    overflow: hidden;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    box-shadow: var(--shadow);
+  }
+
+  .label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  .path-box {
+    font-family: "Cascadia Code", "Consolas", monospace;
+    font-size: 11.5px;
+    padding: 8px 10px;
+    border-radius: 7px;
+    background: var(--path-bg);
+    border: 1px solid var(--border);
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  .options {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .opt-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.12s ease;
+  }
+
+  .opt-row:hover {
+    background: var(--surface-2);
+  }
+
+  .opt-row input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--accent);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  .opt-row.danger-opt input[type="checkbox"] {
+    accent-color: var(--danger);
+  }
+
+  .opt-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .opt-title {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .opt-hint {
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .bullet-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .bullet-list li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--muted);
+    flex-shrink: 0;
+  }
+
+  .center-state {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 12px;
+    padding: 8px;
+  }
+
+  .spinner {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    animation: spin 0.8s linear infinite;
+  }
+
+  .spinner.uninstall {
+    border-top-color: var(--danger);
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  .result-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    font-weight: 700;
+  }
+
+  .result-icon.ok {
+    background: var(--ok-soft);
+    color: var(--emerald);
+  }
+
+  .result-icon.err {
+    background: var(--danger-soft);
+    color: var(--danger);
+  }
+
+  .result-title {
+    font-size: 15px;
+    font-weight: 650;
+  }
+
+  .result-msg {
+    font-size: 12px;
+    color: var(--muted);
+    max-width: 420px;
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  .details-box {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 9px 12px;
+    text-align: left;
+    max-height: 112px;
+    overflow-y: auto;
+  }
+
+  .details-box li {
+    list-style: none;
+    font-size: 11.5px;
+    color: var(--muted);
+    padding: 1.5px 0;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .details-check {
+    color: var(--emerald);
+    font-weight: 700;
+  }
+
+  .footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 13px 24px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+  }
+
+  .footer-meta {
+    font-size: 11.5px;
+    color: var(--muted);
+  }
+
+  .btn-group {
+    display: flex;
+    gap: 8px;
+  }
+
+  button {
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 7px 16px;
+    border-radius: 8px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: background 0.12s ease, opacity 0.12s ease, border-color 0.12s ease;
+  }
+
+  button:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  .btn-secondary {
+    background: transparent;
+    border-color: var(--border);
+    color: var(--text);
+  }
+
+  .btn-secondary:hover:not(:disabled) {
+    background: var(--surface-2);
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: var(--accent-text);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: var(--accent-hover);
+  }
+
+  .btn-danger {
+    background: var(--danger);
+    color: #fff;
+  }
+
+  .btn-danger:hover:not(:disabled) {
+    background: var(--danger-hover);
+  }
+
+  .hidden {
+    display: none !important;
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="header">
+    <div id="badge" class="badge">SF</div>
+    <div class="title-block">
+      <div class="title-row">
+        <h1 id="headerTitle">SuperFrame Hub</h1>
+        <span id="versionPill" class="version-pill">v1.0.0</span>
+      </div>
+      <div id="headerSubtitle" class="subtitle">Native control &amp; tray hub setup</div>
+    </div>
+  </header>
+
+  <main class="content">
+    <!-- Install View -->
+    <section id="viewInstall" class="hidden" style="display:flex;flex-direction:column;gap:13px;flex:1;">
+      <div class="card">
+        <div class="label">Install Location</div>
+        <div id="installPath" class="path-box">%LOCALAPPDATA%\Programs\SuperFrame Hub</div>
+      </div>
+
+      <div class="card" style="padding:8px 6px;">
+        <div class="label" style="padding:2px 10px 4px;">Options</div>
+        <div class="options">
+          <label class="opt-row">
+            <input type="checkbox" id="optStartMenu" checked />
+            <span class="opt-text">
+              <span class="opt-title">Create Start Menu shortcut</span>
+              <span class="opt-hint">Adds SuperFrame Hub to your Start Menu</span>
+            </span>
+          </label>
+          <label class="opt-row">
+            <input type="checkbox" id="optDesktop" checked />
+            <span class="opt-text">
+              <span class="opt-title">Create Desktop shortcut</span>
+              <span class="opt-hint">Places a quick launch icon on your Desktop</span>
+            </span>
+          </label>
+          <label class="opt-row">
+            <input type="checkbox" id="optAutostart" checked />
+            <span class="opt-text">
+              <span class="opt-title">Start automatically with Windows</span>
+              <span class="opt-hint">Launches minimized to the system tray on sign-in</span>
+            </span>
+          </label>
+          <label class="opt-row">
+            <input type="checkbox" id="optLaunch" checked />
+            <span class="opt-text">
+              <span class="opt-title">Launch SuperFrame Hub after install</span>
+              <span class="opt-hint">Opens the hub immediately when setup finishes</span>
+            </span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- Uninstall View -->
+    <section id="viewUninstall" class="hidden" style="display:flex;flex-direction:column;gap:13px;flex:1;">
+      <div class="card">
+        <div class="label">Remove SuperFrame Hub</div>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">
+          The following items will be removed from this PC:
+        </p>
+        <ul class="bullet-list">
+          <li><span class="dot"></span><span id="uninstallDirText">Application files</span></li>
+          <li><span class="dot"></span><span>Start Menu and Desktop shortcuts</span></li>
+          <li><span class="dot"></span><span>Windows startup and Installed Apps entries</span></li>
+        </ul>
+      </div>
+
+      <div class="card" style="padding:8px 6px;">
+        <div class="options">
+          <label class="opt-row danger-opt">
+            <input type="checkbox" id="optPurge" />
+            <span class="opt-text">
+              <span class="opt-title">Also remove saved profiles &amp; settings</span>
+              <span id="configDirHint" class="opt-hint">%APPDATA%\SuperFrameHub</span>
+            </span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- Working View -->
+    <section id="viewWorking" class="center-state hidden">
+      <div id="spinner" class="spinner"></div>
+      <div id="workingTitle" class="result-title">Installing SuperFrame Hub...</div>
+      <div class="result-msg">Please wait a moment while setup finishes.</div>
+    </section>
+
+    <!-- Done View -->
+    <section id="viewDone" class="center-state hidden">
+      <div id="resultIcon" class="result-icon ok">✓</div>
+      <div id="resultTitle" class="result-title">Setup Complete</div>
+      <div id="resultMsg" class="result-msg"></div>
+      <div id="detailsWrap" class="details-box hidden">
+        <ul id="detailsList"></ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span id="footerMeta" class="footer-meta">Per-user install · No admin required</span>
+    <div class="btn-group">
+      <button id="btnCancel" class="btn-secondary" type="button">Cancel</button>
+      <button id="btnAction" class="btn-primary" type="button">Install</button>
+    </div>
+  </footer>
+</div>
+
+<script>
+  (function () {
+    const state = {
+      mode: "install",
+      stage: "prompt",
+      busy: false,
+    };
+
+    const el = (id) => document.getElementById(id);
+
+    function send(payload) {
+      if (window.ipc && typeof window.ipc.postMessage === "function") {
+        window.ipc.postMessage(JSON.stringify(payload));
+      }
+    }
+
+    function showOnly(viewId) {
+      ["viewInstall", "viewUninstall", "viewWorking", "viewDone"].forEach((id) => {
+        el(id).classList.toggle("hidden", id !== viewId);
+      });
+    }
+
+    function applyInit(msg) {
+      state.mode = msg.mode === "uninstall" ? "uninstall" : "install";
+      el("versionPill").textContent = "v" + (msg.version || "1.0.0");
+
+      if (state.mode === "uninstall") {
+        el("badge").classList.add("uninstall");
+        el("headerSubtitle").textContent = "Uninstall Wizard";
+        el("uninstallDirText").textContent = msg.install_dir || "Application files";
+        el("configDirHint").textContent = msg.config_dir || "%APPDATA%\\SuperFrameHub";
+        el("optPurge").checked = Boolean(msg.purge_default);
+        el("footerMeta").textContent = "Removes SuperFrame Hub from your account";
+        el("btnAction").textContent = "Uninstall";
+        el("btnAction").className = "btn-danger";
+        showOnly("viewUninstall");
+      } else {
+        el("badge").classList.remove("uninstall");
+        el("headerSubtitle").textContent = "Native control & tray hub setup";
+        el("installPath").textContent = msg.install_dir || "%LOCALAPPDATA%\\Programs\\SuperFrame Hub";
+        el("footerMeta").textContent =
+          (msg.app_size_mb ? msg.app_size_mb + " · " : "") + "Per-user install";
+        el("btnAction").textContent = "Install";
+        el("btnAction").className = "btn-primary";
+        showOnly("viewInstall");
+      }
+    }
+
+    function showWorking() {
+      state.stage = "working";
+      state.busy = true;
+      const isUninstall = state.mode === "uninstall";
+      el("spinner").classList.toggle("uninstall", isUninstall);
+      el("workingTitle").textContent = isUninstall
+        ? "Removing SuperFrame Hub..."
+        : "Installing SuperFrame Hub...";
+      el("btnCancel").disabled = true;
+      el("btnAction").disabled = true;
+      showOnly("viewWorking");
+    }
+
+    function showDone(msg) {
+      state.stage = "done";
+      state.busy = false;
+      const ok = Boolean(msg.ok);
+      const isUninstall = msg.mode === "uninstall";
+
+      const icon = el("resultIcon");
+      icon.className = "result-icon " + (ok ? "ok" : "err");
+      icon.textContent = ok ? "✓" : "!";
+
+      el("resultTitle").textContent = ok
+        ? isUninstall
+          ? "Uninstall Complete"
+          : "Installation Complete"
+        : isUninstall
+          ? "Uninstall Failed"
+          : "Installation Failed";
+
+      el("resultMsg").textContent = msg.message || "";
+
+      const list = el("detailsList");
+      list.innerHTML = "";
+      const details = Array.isArray(msg.details) ? msg.details : [];
+      if (details.length > 0) {
+        details.forEach((line) => {
+          const li = document.createElement("li");
+          const mark = document.createElement("span");
+          mark.className = "details-check";
+          mark.textContent = "✓";
+          const txt = document.createElement("span");
+          txt.textContent = line;
+          li.appendChild(mark);
+          li.appendChild(txt);
+          list.appendChild(li);
+        });
+        el("detailsWrap").classList.remove("hidden");
+      } else {
+        el("detailsWrap").classList.add("hidden");
+      }
+
+      el("btnCancel").classList.add("hidden");
+      el("btnAction").disabled = false;
+      el("btnAction").className = "btn-primary";
+      el("btnAction").textContent = "Finish";
+      el("footerMeta").textContent = ok
+        ? isUninstall
+          ? "Thank you for using SuperFrame Hub"
+          : "Ready to use"
+        : "Please review the error message above";
+      showOnly("viewDone");
+      el("btnAction").focus();
+    }
+
+    el("btnCancel").addEventListener("click", () => {
+      if (!state.busy) send({ cmd: "close" });
+    });
+
+    el("btnAction").addEventListener("click", () => {
+      if (state.busy) return;
+      if (state.stage === "done") {
+        send({ cmd: "close" });
+        return;
+      }
+      showWorking();
+      if (state.mode === "uninstall") {
+        send({
+          cmd: "uninstall",
+          purge: el("optPurge").checked,
+        });
+      } else {
+        send({
+          cmd: "install",
+          start_menu: el("optStartMenu").checked,
+          desktop: el("optDesktop").checked,
+          autostart: el("optAutostart").checked,
+          launch: el("optLaunch").checked,
+        });
+      }
+    });
+
+    window.__installerReceive = function (msg) {
+      if (!msg || typeof msg !== "object") return;
+      if (msg.type === "init") {
+        applyInit(msg);
+      } else if (msg.type === "done") {
+        showDone(msg);
+      }
+    };
+
+    send({ cmd: "ready" });
+  })();
+</script>
+</body>
+</html>

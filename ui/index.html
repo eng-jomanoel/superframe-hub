@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SuperFrame Hub</title>
+  <style>/*__INLINE_CSS__*/</style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">SF</div>
+        <div>
+          <div class="brand-title">SuperFrame Hub</div>
+          <div class="brand-sub">Peripherals Control</div>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <div class="nav-section">Hub</div>
+        <button class="nav-item active" data-tab="overview">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>Overview</span>
+        </button>
+
+        <div class="nav-section">Flick Pro Mouse</div>
+        <button class="nav-item" data-tab="dpi">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <span>DPI &amp; Polling</span>
+        </button>
+        <button class="nav-item" data-tab="buttons">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="2" width="12" height="20" rx="6"/><path d="M12 2v8M6 10h12"/></svg>
+          <span>Buttons</span>
+        </button>
+        <button class="nav-item" data-tab="performance">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>
+          <span>Performance</span>
+        </button>
+
+        <div class="nav-section">Ribbon RGB Keyboard</div>
+        <button class="nav-item" data-tab="keyboard">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="5" width="20" height="14" rx="2.5"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 12h.01M10 12h.01M14 12h.01M18 12h.01M8 15h8"/></svg>
+          <span>Lighting &amp; Wheel</span>
+        </button>
+
+        <div class="nav-section">App</div>
+        <button class="nav-item" data-tab="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Settings &amp; Logs</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="conn-pill" id="connPill">
+          <span class="dot" id="connDot"></span>
+          <span id="connLabel">Mouse: Scanning...</span>
+        </div>
+        <div class="conn-pill" id="kbConnPill">
+          <span class="dot" id="kbConnDot"></span>
+          <span id="kbConnLabel">Keyboard: Scanning...</span>
+        </div>
+        <div class="profile-mini" id="sidebarProfile">Mouse Profile: Profile 1</div>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main">
+      <!-- Top Bar -->
+      <header class="topbar">
+        <div>
+          <h1 id="pageTitle">Overview</h1>
+          <p class="subtitle" id="pageSub">SuperFrame Hub — Flick Pro mouse &amp; Ribbon RGB keyboard</p>
+        </div>
+        <div class="topbar-actions">
+          <div class="mouse-top-controls" id="mouseTopControls">
+            <span class="topbar-group-label">Mouse</span>
+            <select id="topProfileSelect" class="select-compact" title="Active Mouse Profile"></select>
+            <button class="btn btn-ghost btn-sm" id="btnSyncNow" title="Write current profile to Flick Pro mouse">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+              <span>Sync to Mouse</span>
+            </button>
+          </div>
+          <button class="btn btn-ghost btn-icon" id="btnThemeToggle" title="Switch to Light mode" aria-label="Toggle theme">
+            <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+            <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/></svg>
+          </button>
+          <button class="btn btn-ghost btn-sm" id="btnRefresh" title="Refresh Battery &amp; Device Status">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+            <span>Refresh</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="content-scroll">
+        <!-- TAB 1: OVERVIEW -->
+        <section class="tab-panel active" id="tab-overview">
+          <div class="hub-devices-grid">
+            <!-- Device Card 1: Flick Pro Mouse -->
+            <div class="card device-hero">
+              <div class="device-head">
+                <div class="device-id">
+                  <div class="device-icon cyan">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="2" width="12" height="20" rx="6"/><path d="M12 2v7"/></svg>
+                  </div>
+                  <div>
+                    <h3>Flick Pro Mouse</h3>
+                    <p class="hint">PAW3395 · Wireless / USB</p>
+                  </div>
+                </div>
+                <span class="status-badge" id="ovMouseBadge">
+                  <span class="dot" id="ovMouseDot"></span>
+                  <span id="metaConn">Disconnected</span>
+                </span>
+              </div>
+
+              <div class="mouse-hero-body">
+                <div class="gauge-wrap">
+                  <svg class="gauge-svg" viewBox="0 0 160 160">
+                    <circle class="gauge-bg" cx="80" cy="80" r="68" />
+                    <circle class="gauge-fg" id="batteryArc" cx="80" cy="80" r="68" />
+                  </svg>
+                  <div class="gauge-center">
+                    <div class="gauge-pct" id="batteryPct">--%</div>
+                    <div class="gauge-state" id="batteryState">Waiting...</div>
+                    <div class="gauge-volt" id="batteryVolt">-- V</div>
+                  </div>
+                </div>
+
+                <div class="hero-meta">
+                  <div class="meta-row">
+                    <span class="meta-k">Hardware Rev</span>
+                    <span class="meta-v" id="metaRev">--</span>
+                  </div>
+                  <div class="meta-row">
+                    <span class="meta-k">Official / Smooth</span>
+                    <span class="meta-v" id="metaCompare">-- / --</span>
+                  </div>
+                  <div class="meta-row">
+                    <span class="meta-k">Raw ADC</span>
+                    <span class="meta-v mono" id="metaAdc">--</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="stat-grid compact">
+                <div class="stat-tile" data-goto="dpi">
+                  <div class="stat-label">Active DPI</div>
+                  <div class="stat-value accent-cyan" id="statDpi">800</div>
+                  <div class="stat-foot" id="statDpiStage">Stage 1 of 4</div>
+                </div>
+                <div class="stat-tile" data-goto="dpi">
+                  <div class="stat-label">Polling Rate</div>
+                  <div class="stat-value accent-emerald" id="statPoll">1000 Hz</div>
+                  <div class="stat-foot" id="statLatency">1.0 ms interval</div>
+                </div>
+                <div class="stat-tile" data-goto="performance">
+                  <div class="stat-label">Sensor Mode</div>
+                  <div class="stat-value" id="statSensor">Standard</div>
+                  <div class="stat-foot" id="statLod">LOD 1 mm</div>
+                </div>
+                <div class="stat-tile" data-goto="performance">
+                  <div class="stat-label">Debounce</div>
+                  <div class="stat-value" id="statDebounce">8 ms</div>
+                  <div class="stat-foot" id="statWake">Motion Wake Off</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Device Card 2: Ribbon RGB Keyboard -->
+            <div class="card device-hero">
+              <div class="device-head">
+                <div class="device-id">
+                  <div class="device-icon emerald">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="5" width="20" height="14" rx="2.5"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M6 12h.01M10 12h.01M14 12h.01M18 12h.01M8 15h8"/></svg>
+                  </div>
+                  <div>
+                    <h3>Ribbon RGB Keyboard</h3>
+                    <p class="hint mono">5566:0008 · ZXWMicroChip</p>
+                  </div>
+                </div>
+                <span class="status-badge" id="ovKbBadge">
+                  <span class="dot" id="ovKbConnDot"></span>
+                  <span id="ovKbConnText">Scanning...</span>
+                </span>
+              </div>
+
+              <div class="kb-hero-stage">
+                <div class="kb-color-orb orb-lg" id="ovKbOrb"></div>
+                <div class="kb-hero-readout">
+                  <div class="kb-hero-mode" id="ovKbMode">Static</div>
+                  <div class="kb-hero-color mono" id="ovKbColor">#22D3EE · 100%</div>
+                  <div class="hint" id="ovKbSpeed">Speed 3 / 4 · Forward</div>
+                </div>
+              </div>
+
+              <div class="hero-meta kb-meta-box">
+                <div class="meta-row">
+                  <span class="meta-k">Key Lighting</span>
+                  <span class="meta-v" id="ovKbKeyMeta">Static · 100%</span>
+                </div>
+                <div class="meta-row">
+                  <span class="meta-k">Side RGB Strip</span>
+                  <span class="meta-v" id="ovKbSideMeta">Rainbow · 100%</span>
+                </div>
+                <div class="meta-row">
+                  <span class="meta-k">Volume Wheel Mode</span>
+                  <span class="meta-v" id="ovKbWheelMeta">Volume Control</span>
+                </div>
+                <div class="meta-row">
+                  <span class="meta-k">Auto-Restore</span>
+                  <span class="meta-v" id="ovKbRestoreMeta">Enabled</span>
+                </div>
+              </div>
+
+              <div class="kb-hero-actions">
+                <button class="btn btn-primary" id="btnOvKbRestore">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+                  <span>Restore RGB</span>
+                </button>
+                <button class="btn btn-ghost" id="btnOvKbConfig">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2"/></svg>
+                  <span>Configure Lighting</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick App / Theme / Tray Controls -->
+          <div class="card tray-quick-card">
+            <div class="card-head">
+              <div>
+                <h3>Quick App, Theme &amp; Tray Controls</h3>
+                <p class="hint">Close this window anytime — SuperFrame Hub stays in your taskbar tray using ~3 MB RAM.</p>
+              </div>
+            </div>
+            <div class="hub-quick-row">
+              <div class="quick-block">
+                <div class="field-label">Tray Icon Style</div>
+                <div class="tray-style-group">
+                  <button class="tray-choice" id="btnTrayNumber" data-style="number_badge">
+                    <span class="tray-preview" id="previewNumber">90</span>
+                    <span>Number</span>
+                  </button>
+                  <button class="tray-choice" id="btnTrayBar" data-style="battery_bar">
+                    <span class="tray-preview bar-prev"><span class="bar-prev-inner"></span></span>
+                    <span>Bar</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="quick-block">
+                <div class="field-label">Appearance</div>
+                <div class="segmented segmented-full" id="ovThemeSeg">
+                  <button data-theme="dark">Dark</button>
+                  <button data-theme="light">Light</button>
+                  <button data-theme="system">System</button>
+                </div>
+              </div>
+
+              <div class="quick-block quick-block-switch">
+                <label class="switch-row">
+                  <div>
+                    <div class="switch-title">Start with Windows</div>
+                    <div class="hint">Launch silently in tray on login</div>
+                  </div>
+                  <input type="checkbox" id="chkAutostart" class="switch" />
+                </label>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: DPI & POLLING -->
+        <section class="tab-panel" id="tab-dpi">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3>Polling Rate</h3>
+                <p class="hint">Higher polling reduces cursor latency; lower polling extends wireless battery life.</p>
+              </div>
+              <div class="segmented" id="pollSegmented">
+                <button data-hz="125">125 Hz</button>
+                <button data-hz="250">250 Hz</button>
+                <button data-hz="500">500 Hz</button>
+                <button data-hz="1000">1000 Hz</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="dpi-list" id="dpiList"></div>
+        </section>
+
+        <!-- TAB 3: BUTTONS -->
+        <section class="tab-panel" id="tab-buttons">
+          <div class="buttons-layout">
+            <div class="card mouse-diagram-card">
+              <div class="card-head">
+                <div>
+                  <h3>Interactive Button Map</h3>
+                  <p class="hint">Click any highlighted node on the mouse to customize its binding.</p>
+                </div>
+              </div>
+              <div class="diagram-stage">
+                <svg class="mouse-svg" viewBox="0 0 320 420">
+                  <defs>
+                    <linearGradient id="bodyGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" class="mouse-grad-top"/>
+                      <stop offset="100%" class="mouse-grad-bottom"/>
+                    </linearGradient>
+                  </defs>
+                  <path class="mouse-body" d="M160 28 C104 28 74 72 72 138 L66 250 C64 330 96 392 160 392 C224 392 256 330 254 250 L248 138 C246 72 216 28 160 28 Z" fill="url(#bodyGrad)" stroke-width="2"/>
+                  <path class="mouse-line" d="M160 28 L160 158" stroke-width="1.5"/>
+                  <path class="mouse-line" d="M72 152 Q160 168 248 152" fill="none" stroke-width="1.5"/>
+                  <rect class="mouse-wheel" x="148" y="70" width="24" height="54" rx="12" stroke-width="1.5"/>
+                  <rect class="mouse-part" x="61" y="168" width="9" height="36" rx="4" stroke-width="1.2"/>
+                  <rect class="mouse-part" x="61" y="214" width="9" height="36" rx="4" stroke-width="1.2"/>
+                  <rect class="mouse-part" x="152" y="138" width="16" height="24" rx="6" stroke-width="1.2"/>
+
+                  <!-- Clickable Hotspots -->
+                  <g class="btn-node" data-slot="0"><circle cx="116" cy="96" r="16"/><text x="116" y="100">L</text></g>
+                  <g class="btn-node" data-slot="1"><circle cx="204" cy="96" r="16"/><text x="204" y="100">R</text></g>
+                  <g class="btn-node" data-slot="22"><circle cx="160" cy="54" r="11"/><text x="160" y="58" class="sm">▲</text></g>
+                  <g class="btn-node" data-slot="2"><circle cx="160" cy="97" r="13"/><text x="160" y="101">M</text></g>
+                  <g class="btn-node" data-slot="23"><circle cx="160" cy="126" r="11"/><text x="160" y="130" class="sm">▼</text></g>
+                  <g class="btn-node" data-slot="5"><circle cx="160" cy="166" r="13"/><text x="160" y="170" class="sm">DPI</text></g>
+                  <g class="btn-node" data-slot="4"><circle cx="40" cy="186" r="14"/><text x="40" y="190" class="sm">F</text></g>
+                  <g class="btn-node" data-slot="3"><circle cx="40" cy="232" r="14"/><text x="40" y="236" class="sm">B</text></g>
+                  <line class="mouse-line" x1="54" y1="186" x2="61" y2="186" stroke-width="1.2"/>
+                  <line class="mouse-line" x1="54" y1="232" x2="61" y2="232" stroke-width="1.2"/>
+                </svg>
+              </div>
+              <div class="btn-legend-list" id="btnLegendList"></div>
+            </div>
+
+            <div class="card btn-editor-card">
+              <div class="card-head">
+                <div>
+                  <h3 id="editorTitle">Left Click</h3>
+                  <p class="hint" id="editorSlotInfo">Hardware slot 0</p>
+                </div>
+              </div>
+
+              <label class="field-label">Action Category</label>
+              <select id="actionKind" class="select-full">
+                <option value="mouse">Mouse &amp; Profile Action</option>
+                <option value="key">Keyboard Key / Combo</option>
+                <option value="media">Media &amp; Browser</option>
+                <option value="fire_key">Rapid Fire Key</option>
+                <option value="disabled">Disabled</option>
+              </select>
+
+              <div class="action-pane" id="pane-mouse">
+                <label class="field-label">Function</label>
+                <select id="mouseActionSelect" class="select-full"></select>
+              </div>
+
+              <div class="action-pane hidden" id="pane-key">
+                <label class="field-label">Press Key or Combination</label>
+                <button type="button" class="capture-box" id="keyCaptureBtn">Click here and press any key...</button>
+                <p class="hint" id="keyCaptureMeta">Supports Ctrl / Shift / Alt / Win modifiers + standard keys.</p>
+              </div>
+
+              <div class="action-pane hidden" id="pane-media">
+                <label class="field-label">Media / System Function</label>
+                <select id="mediaActionSelect" class="select-full"></select>
+              </div>
+
+              <div class="action-pane hidden" id="pane-fire_key">
+                <label class="field-label">Target Button</label>
+                <select id="fireBtnSelect" class="select-full">
+                  <option value="129">Left Click (0x81)</option>
+                  <option value="130">Right Click (0x82)</option>
+                  <option value="131">Middle Click (0x83)</option>
+                </select>
+                <div class="two-col">
+                  <div>
+                    <label class="field-label">Repeat Count</label>
+                    <input type="number" id="fireRepeat" class="input-num" min="1" max="255" value="3" />
+                  </div>
+                  <div>
+                    <label class="field-label">Interval Units</label>
+                    <input type="number" id="fireDelay" class="input-num" min="1" max="255" value="2" />
+                  </div>
+                </div>
+              </div>
+
+              <div class="action-pane hidden" id="pane-disabled">
+                <p class="hint">This button will send no input when pressed.</p>
+              </div>
+
+              <div class="editor-note" id="leftClickWarn" hidden>
+                Keep at least one button mapped to Left Click so you can always navigate Windows.
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 4: PERFORMANCE -->
+        <section class="tab-panel" id="tab-performance">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3>Key Response (Debounce)</h3>
+                <p class="hint">Lower values reduce click latency; raise if your switch double-clicks.</p>
+              </div>
+              <div class="value-badge" id="debounceBadge">8 ms</div>
+            </div>
+            <input type="range" id="debounceSlider" min="0" max="32" step="1" class="slider" />
+            <div class="chip-row" id="debounceChips">
+              <button data-ms="2">2 ms</button>
+              <button data-ms="4">4 ms</button>
+              <button data-ms="8">8 ms</button>
+              <button data-ms="12">12 ms</button>
+              <button data-ms="16">16 ms</button>
+              <button data-ms="32">32 ms</button>
+            </div>
+          </div>
+
+          <div class="two-col-cards">
+            <div class="card">
+              <h3>Lift-Off Distance (LOD)</h3>
+              <p class="hint">Height at which the PAW3395 stops tracking when lifted.</p>
+              <div class="choice-cards" id="lodChoices">
+                <button data-lod="1"><strong>1 mm</strong><span>Low · FPS precision</span></button>
+                <button data-lod="2"><strong>2 mm</strong><span>High · Thick cloth pads</span></button>
+              </div>
+            </div>
+
+            <div class="card">
+              <h3>Sensor Power Mode</h3>
+              <p class="hint">Balance wireless battery longevity vs. peak tracking responsiveness.</p>
+              <div class="choice-cards three" id="sensorChoices">
+                <button data-mode="0"><strong>Eco</strong><span>Max battery</span></button>
+                <button data-mode="1"><strong>Standard</strong><span>Balanced</span></button>
+                <button data-mode="2"><strong>Competitive</strong><span>Peak FPS</span></button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <label class="switch-row">
+              <div>
+                <div class="switch-title">Motion Wake</div>
+                <div class="hint">Wake the mouse automatically on sensor movement instead of requiring a click</div>
+              </div>
+              <input type="checkbox" id="chkMotionWake" class="switch" />
+            </label>
+            <div class="divider"></div>
+            <label class="switch-row">
+              <div>
+                <div class="switch-title">Angle Snapping</div>
+                <div class="hint">Subtly straightens near-horizontal/vertical lines (usually keep Off for gaming)</div>
+              </div>
+              <input type="checkbox" id="chkAngleSnap" class="switch" />
+            </label>
+          </div>
+
+          <details class="card collapsible">
+            <summary>
+              <span>Advanced Firmware Flags</span>
+              <span class="hint">Optional PAW3395 SyncMode bits</span>
+            </summary>
+            <div class="collapsible-body">
+              <p class="hint" style="margin-bottom:12px">
+                Disabled by default to match your factory <code>DefaultProfile.bin</code> (<code>SyncMode=0</code>).
+                Enable only if you want to send extended Motion Sync / Ripple Control bits.
+              </p>
+              <label class="switch-row">
+                <div>
+                  <div class="switch-title">Send Extended Sync Flags</div>
+                  <div class="hint">Enables bitfields 0x80 / 0x40 / 0x20 in Block 0x01 byte 13</div>
+                </div>
+                <input type="checkbox" id="chkExtSync" class="switch" />
+              </label>
+              <div class="divider"></div>
+              <label class="switch-row">
+                <div>
+                  <div class="switch-title">Motion Sync</div>
+                  <div class="hint">Synchronizes sensor reads with USB polling frames</div>
+                </div>
+                <input type="checkbox" id="chkMotionSync" class="switch" />
+              </label>
+              <div class="divider"></div>
+              <label class="switch-row">
+                <div>
+                  <div class="switch-title">Ripple Control</div>
+                  <div class="hint">Smooths high-DPI jitter at very high sensitivities</div>
+                </div>
+                <input type="checkbox" id="chkRipple" class="switch" />
+              </label>
+            </div>
+          </details>
+        </section>
+
+        <!-- TAB 5: KEYBOARD LIGHTING & WHEEL -->
+        <section class="tab-panel" id="tab-keyboard">
+          <div class="card">
+            <div class="card-head">
+              <div class="kb-header-left">
+                <div class="kb-color-orb" id="kbColorOrb"></div>
+                <div>
+                  <h3>SuperFrame Ribbon RGB <span class="hint mono">(5566:0008)</span></h3>
+                  <p class="hint" id="kbStatusText">Scanning for keyboard...</p>
+                </div>
+              </div>
+              <div class="btn-row">
+                <button class="btn btn-ghost" id="btnKbRead">Read from Keyboard</button>
+                <button class="btn btn-primary" id="btnKbApply">Apply to Keyboard</button>
+              </div>
+            </div>
+            <div class="divider"></div>
+            <label class="switch-row">
+              <div>
+                <div class="switch-title">Auto-restore RGB on Windows startup &amp; reconnect</div>
+                <div class="hint">Automatically re-applies your saved RGB whenever Windows boots or the keyboard wakes up</div>
+              </div>
+              <input type="checkbox" id="chkKbAutoRestore" class="switch" />
+            </label>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3>Lighting Effect</h3>
+                <p class="hint">Select one of the 20 built-in ZXWMicroChip hardware effects.</p>
+              </div>
+              <button class="btn btn-ghost" id="btnKbOff">Lights Off</button>
+            </div>
+            <div class="mode-grid" id="kbModeGrid"></div>
+          </div>
+
+          <div class="two-col-cards">
+            <div class="card">
+              <h3>Color &amp; Direction</h3>
+              <p class="hint">Choose a custom solid color or enable full rainbow cycling.</p>
+              <div class="kb-color-row">
+                <input type="color" id="kbColorPicker" class="kb-picker" value="#22d3ee" />
+                <input type="text" id="kbHexInput" class="input-num mono" maxlength="7" value="#22D3EE" />
+                <span class="hint mono" id="kbRgbReadout">R 0 · G 255 · B 0</span>
+              </div>
+              <div class="swatch-row" id="kbSwatches"></div>
+              <div class="divider"></div>
+              <label class="switch-row">
+                <div>
+                  <div class="switch-title">Rainbow / Colorful</div>
+                  <div class="hint">Use multi-color spectrum instead of the single color above</div>
+                </div>
+                <input type="checkbox" id="chkKbColorful" class="switch" />
+              </label>
+              <div class="divider"></div>
+              <div class="card-head">
+                <span class="switch-title">Effect Direction</span>
+                <div class="segmented" id="kbDirSeg">
+                  <button data-dir="0">Forward</button>
+                  <button data-dir="1">Reverse</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <div>
+                  <h3>Brightness</h3>
+                  <p class="hint">LED intensity (0% turns lighting off).</p>
+                </div>
+                <div class="value-badge" id="kbBrightBadge">100%</div>
+              </div>
+              <input type="range" id="kbBrightSlider" min="0" max="100" step="1" class="slider" />
+              <div class="chip-row" id="kbBrightChips">
+                <button data-b="0">0%</button>
+                <button data-b="25">25%</button>
+                <button data-b="50">50%</button>
+                <button data-b="75">75%</button>
+                <button data-b="100">100%</button>
+              </div>
+              <div class="divider"></div>
+              <div class="card-head">
+                <div>
+                  <h3>Effect Speed</h3>
+                  <p class="hint">Animation pace for dynamic effects.</p>
+                </div>
+                <div class="value-badge" id="kbSpeedBadge">3 / 4</div>
+              </div>
+              <input type="range" id="kbSpeedSlider" min="0" max="4" step="1" class="slider" />
+              <div class="chip-row" id="kbSpeedChips">
+                <button data-s="0">Slowest</button>
+                <button data-s="1">Slow</button>
+                <button data-s="2">Medium</button>
+                <button data-s="3">Fast</button>
+                <button data-s="4">Fastest</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Side RGB &amp; Volume Wheel</h3>
+            <p class="hint">Control the side LED strip intensity and choose which mode the wheel starts in.</p>
+            <div class="divider"></div>
+            <div class="card-head">
+              <div>
+                <div class="switch-title">Volume Wheel Mode</div>
+                <div class="hint">Automatically restored on startup &amp; reconnect so the wheel starts in Volume mode instead of Side RGB.</div>
+              </div>
+              <div class="segmented" id="kbKnobSeg">
+                <button data-vol="1">Volume Control</button>
+                <button data-vol="0">Side RGB Brightness</button>
+              </div>
+            </div>
+            <div class="divider"></div>
+            <div class="switch-title" style="margin-bottom:4px">Side RGB Mode</div>
+            <div class="hint" style="margin-bottom:10px">Choose the side LED strip effect (byte 0x16).</div>
+            <div class="mode-grid" id="kbSideModeGrid"></div>
+            <div class="divider"></div>
+            <div class="switch-title" style="margin-bottom:4px">Side RGB Static Color</div>
+            <div class="hint" style="margin-bottom:10px">Color preset used when Side RGB Mode is set to Static (byte 0x18).</div>
+            <div class="mode-grid" id="kbSideColorGrid"></div>
+            <div class="divider"></div>
+            <div class="card-head">
+              <div>
+                <div class="switch-title">Side RGB Brightness</div>
+                <div class="hint">Side LED strip intensity (0% turns side strip off).</div>
+              </div>
+              <div class="value-badge" id="kbSideBrightBadge">100%</div>
+            </div>
+            <input type="range" id="kbSideBrightSlider" min="0" max="100" step="1" class="slider" />
+            <div class="chip-row" id="kbSideBrightChips">
+              <button data-sb="0">0%</button>
+              <button data-sb="25">25%</button>
+              <button data-sb="50">50%</button>
+              <button data-sb="75">75%</button>
+              <button data-sb="100">100%</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Game Mode Key Locks</h3>
+            <p class="hint">Optionally lock distracting Windows shortcuts while gaming.</p>
+            <div class="divider"></div>
+            <label class="switch-row">
+              <div><div class="switch-title">Disable Windows Key</div></div>
+              <input type="checkbox" id="chkKbDisWin" class="switch" />
+            </label>
+            <div class="divider"></div>
+            <label class="switch-row">
+              <div><div class="switch-title">Disable Alt + Tab</div></div>
+              <input type="checkbox" id="chkKbDisAltTab" class="switch" />
+            </label>
+            <div class="divider"></div>
+            <label class="switch-row">
+              <div><div class="switch-title">Disable Alt + F4</div></div>
+              <input type="checkbox" id="chkKbDisAltF4" class="switch" />
+            </label>
+          </div>
+        </section>
+
+        <!-- TAB 6: SETTINGS & LOGS -->
+        <section class="tab-panel" id="tab-settings">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3>Appearance</h3>
+                <p class="hint">Choose a theme or follow your Windows color preference.</p>
+              </div>
+              <div class="segmented" id="settingsThemeSeg">
+                <button data-theme="dark">Dark</button>
+                <button data-theme="light">Light</button>
+                <button data-theme="system">System</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3>Mouse Profiles</h3>
+                <p class="hint">Manage up to 5 saved configurations stored in <code>%APPDATA%\SuperFrameHub</code>.</p>
+              </div>
+              <div class="btn-row">
+                <button class="btn btn-ghost" id="btnImportOfficial">Import Official App</button>
+                <button class="btn btn-ghost" id="btnResetProfile">Reset Profile</button>
+              </div>
+            </div>
+            <div class="profile-grid" id="profileGrid"></div>
+            <div class="btn-row" style="margin-top:14px">
+              <button class="btn btn-ghost" id="btnExportJson">Export JSON</button>
+              <button class="btn btn-ghost" id="btnImportJson">Import JSON</button>
+              <input type="file" id="importFileInput" accept=".json" hidden />
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>Battery &amp; Tray Preferences</h3>
+            <div class="divider"></div>
+            <label class="switch-row">
+              <div>
+                <div class="switch-title">Smooth Battery Percentage</div>
+                <div class="hint">Interpolate 1% steps from LiPo voltage instead of official 10% steps</div>
+              </div>
+              <input type="checkbox" id="chkSmoothPct" class="switch" />
+            </label>
+            <div class="divider"></div>
+            <div class="switch-row">
+              <div>
+                <div class="switch-title">Low Battery Threshold</div>
+                <div class="hint">Turn tray icon red at or below this level</div>
+              </div>
+              <div class="inline-num">
+                <input type="number" id="numLowThreshold" class="input-num sm" min="5" max="50" step="5" />
+                <span>%</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h3>HID Protocol Log</h3>
+                <p class="hint">Recent read-only telemetry and apply transaction acknowledgments.</p>
+              </div>
+              <button class="btn btn-ghost" id="btnClearLog">Clear</button>
+            </div>
+            <pre class="log-box" id="logBox">Ready.</pre>
+          </div>
+        </section>
+      </div>
+
+      <!-- Sticky Unsaved Changes Apply Bar -->
+      <div class="apply-bar" id="applyBar">
+        <div class="apply-info">
+          <span class="pulse-dot"></span>
+          <span id="applyBarText">Unsaved changes ready to write to mouse</span>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-ghost" id="btnDiscard">Discard</button>
+          <button class="btn btn-primary" id="btnApply">Apply to Mouse</button>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div class="toast-wrap" id="toastWrap"></div>
+  <script>/*__INLINE_JS__*/</script>
+</body>
+</html>
