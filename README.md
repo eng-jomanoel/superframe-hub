@@ -16,7 +16,7 @@ Os protocolos USB HID foram mapeados via engenharia reversa para oferecer contro
   - Exibição de tensão em `mV`, curva oficial vs. suave, indicador de carregamento e detecção de modo repouso.
 - **5 perfis configuráveis** com importação automática dos perfis do software oficial instalado.
 - **8 estágios de DPI** (sensor **PAW3395** até **26.000 DPI**), com eixos X/Y independentes ou vinculados e cores por estágio.
-- **Taxa de polling** ajustável: `125`, `250`, `500` e `1000 Hz`.
+- **Taxa de polling** ajustável: `125`, `250`, `500` e `1000 Hz` *(no **Perfil 2**, a taxa de polling é somente leitura por uma limitação do protocolo do firmware oficial do Flick Pro — use os Perfis 1, 3, 4 ou 5 para personalizar o polling)*.
 - **Remapeamento completo de botões:** cliques do mouse, scroll (com preservação de velocidade e `ScrollRev`), teclas e atalhos de teclado, controles de mídia e **Fire Key**.
 - **Ajustes avançados de performance:**
   - Lift-Off Distance (**LOD**): `1 mm` ou `2 mm`.
@@ -52,6 +52,8 @@ Os protocolos USB HID foram mapeados via engenharia reversa para oferecer contro
 1. Baixe o instalador **`SuperFrame-Hub-Setup-1.0.0.exe`** na aba **[Releases](../../releases)**.
 2. Execute o instalador e escolha suas preferências (atalhos, iniciar com o Windows e abrir após instalar).
 3. Pronto! O **SuperFrame Hub** ficará disponível no Menu Iniciar, na Área de Trabalho e na bandeja do sistema.
+
+> **Aviso do Windows SmartScreen e verificação de integridade:** por ser um executável open-source sem certificado pago de assinatura de código, o Windows SmartScreen pode exibir um alerta na primeira execução. Se isso ocorrer, clique em **Mais informações → Executar assim mesmo**. Você também pode conferir a integridade do download comparando o hash SHA-256 com o arquivo **`SHA256SUMS.txt`** anexado em cada [Release no GitHub](../../releases).
 
 ### Flags de linha de comando
 

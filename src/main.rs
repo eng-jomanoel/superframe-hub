@@ -561,13 +561,19 @@ fn build_tray_menu(cfg: &AppConfig) -> Menu {
     }
     let _ = menu.append(&dpi_sub);
 
-    let poll_sub = Submenu::new("Polling Rate", true);
+    let poll_editable = cfg.active_profile != 1;
+    let poll_label = if poll_editable {
+        "Polling Rate"
+    } else {
+        "Polling Rate (Read-only on Profile 2)"
+    };
+    let poll_sub = Submenu::new(poll_label, true);
     for hz in [125u16, 250, 500, 1000] {
         let mark = if hz == active.poll_rate_hz { "● " } else { "   " };
         let _ = poll_sub.append(&MenuItem::with_id(
             format!("poll:{hz}"),
             format!("{mark}{hz} Hz"),
-            true,
+            poll_editable,
             None,
         ));
     }
@@ -1143,7 +1149,7 @@ fn main() {
                             let _ = cfg.save();
                             tray_icon.set_menu(Some(Box::new(build_tray_menu(&cfg))));
                             update_tray_visuals(&tray_icon, &cfg, &telemetry, &kb_status);
-                            let rev = telemetry.battery.as_ref().map(|b| b.sensor_rev).unwrap_or(0x07);
+                            let rev = telemetry.battery.as_ref().map(|b| b.sensor_rev).unwrap_or(0x08);
                             let _ = worker_tx.send(WorkerCmd::Apply {
                                 payload: cfg.to_write_payload(rev),
                                 from_tray: true,
@@ -1151,16 +1157,18 @@ fn main() {
                         }
                     }
                     other if other.starts_with("poll:") => {
-                        if let Ok(hz) = other[5..].parse::<u16>() {
-                            cfg.profiles[cfg.active_profile].poll_rate_hz = hz;
-                            let _ = cfg.save();
-                            tray_icon.set_menu(Some(Box::new(build_tray_menu(&cfg))));
-                            update_tray_visuals(&tray_icon, &cfg, &telemetry, &kb_status);
-                            let rev = telemetry.battery.as_ref().map(|b| b.sensor_rev).unwrap_or(0x07);
-                            let _ = worker_tx.send(WorkerCmd::Apply {
-                                payload: cfg.to_write_payload(rev),
-                                from_tray: true,
-                            });
+                        if cfg.active_profile != 1 {
+                            if let Ok(hz) = other[5..].parse::<u16>() {
+                                cfg.profiles[cfg.active_profile].poll_rate_hz = hz;
+                                let _ = cfg.save();
+                                tray_icon.set_menu(Some(Box::new(build_tray_menu(&cfg))));
+                                update_tray_visuals(&tray_icon, &cfg, &telemetry, &kb_status);
+                                let rev = telemetry.battery.as_ref().map(|b| b.sensor_rev).unwrap_or(0x08);
+                                let _ = worker_tx.send(WorkerCmd::Apply {
+                                    payload: cfg.to_write_payload(rev),
+                                    from_tray: true,
+                                });
+                            }
                         }
                     }
                     _ => {}
@@ -1470,7 +1478,7 @@ fn main() {
                                         .battery
                                         .as_ref()
                                         .map(|b| b.sensor_rev)
-                                        .unwrap_or(0x07);
+                                        .unwrap_or(0x08);
                                     let _ = worker_tx.send(WorkerCmd::Apply {
                                         payload: cfg.to_write_payload(rev),
                                         from_tray: false,

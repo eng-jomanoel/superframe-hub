@@ -77,6 +77,16 @@ jobs:
     permissions:
       contents: write
     steps:
+      - name: Verify tag matches Cargo.toml version
+        env:
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.build-and-test.outputs.version }}
+        run: |
+          if [ "$TAG" != "v$VERSION" ]; then
+            echo "::error::Tag '$TAG' does not match Cargo.toml version 'v$VERSION'."
+            exit 1
+          fi
+
       - name: Download installer artifact
         uses: actions/download-artifact@v4
         with:

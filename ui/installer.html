@@ -412,7 +412,7 @@
     <div class="title-block">
       <div class="title-row">
         <h1 id="headerTitle">SuperFrame Hub</h1>
-        <span id="versionPill" class="version-pill">v1.0.0</span>
+        <span id="versionPill" class="version-pill hidden"></span>
       </div>
       <div id="headerSubtitle" class="subtitle">Native control &amp; tray hub setup</div>
     </div>
@@ -539,7 +539,14 @@
 
     function applyInit(msg) {
       state.mode = msg.mode === "uninstall" ? "uninstall" : "install";
-      el("versionPill").textContent = "v" + (msg.version || "1.0.0");
+      const versionPill = el("versionPill");
+      if (msg.version) {
+        versionPill.textContent = "v" + msg.version;
+        versionPill.classList.remove("hidden");
+      } else {
+        versionPill.textContent = "";
+        versionPill.classList.add("hidden");
+      }
 
       if (state.mode === "uninstall") {
         el("badge").classList.add("uninstall");

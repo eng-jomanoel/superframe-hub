@@ -29,7 +29,7 @@ const APP_PAYLOAD: &[u8] = include_bytes!("../target/release/superframe-hub.exe"
 const INSTALLER_HTML: &str = include_str!("../ui/installer.html");
 
 const APP_NAME: &str = "SuperFrame Hub";
-const APP_VERSION: &str = "1.0.0";
+const APP_VERSION: &str = env!("CARGO_PKG_VERSION");
 const APP_PUBLISHER: &str = "SuperFrame Hub";
 const APP_EXE_NAME: &str = "superframe-hub.exe";
 const LEGACY_EXE_NAME: &str = "flick-pro-control.exe";
