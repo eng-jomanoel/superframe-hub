@@ -37,9 +37,9 @@ Os protocolos USB HID foram mapeados via engenharia reversa para oferecer contro
 - **Restauração automática ao iniciar o Windows ou reconectar:** reaplica automaticamente seu RGB principal, LED lateral e modo da rodinha mesmo depois de reiniciar o PC.
 
 ### Geral
-- **Tema Escuro, Claro e Sistema** (sincronizado automaticamente com a barra de título do Windows via DWM).
+- **Tema Escuro, Claro e Sistema** com ícone customizado, barra de título *frameless* e sincronização automática com o Windows via DWM.
 - **Consumo mínimo em segundo plano:** a interface WebView2 é destruída ao fechar para a bandeja do sistema, mantendo apenas o ícone e o monitoramento leves em memória.
-- **Instalador nativo para Windows** (`SuperFrame-Hub-Setup-1.0.0.exe`):
+- **Instalador nativo para Windows** (`SuperFrame-Hub-Setup-<versão>.exe`):
   - Não exige permissão de administrador (instala em `%LOCALAPPDATA%\Programs\SuperFrame Hub`).
   - Cria atalhos no Menu Iniciar e na Área de Trabalho.
   - Registra entrada em **Aplicativos Instalados** no Windows com desinstalador próprio (`Uninstall.exe`).
@@ -49,7 +49,7 @@ Os protocolos USB HID foram mapeados via engenharia reversa para oferecer contro
 
 ## Instalação
 
-1. Baixe o instalador **`SuperFrame-Hub-Setup-1.0.0.exe`** na aba **[Releases](../../releases)**.
+1. Baixe o instalador **`SuperFrame-Hub-Setup-<versão>.exe`** mais recente na aba **[Releases](../../releases)**.
 2. Execute o instalador e escolha suas preferências (atalhos, iniciar com o Windows e abrir após instalar).
 3. Pronto! O **SuperFrame Hub** ficará disponível no Menu Iniciar, na Área de Trabalho e na bandeja do sistema.
 
@@ -57,7 +57,7 @@ Os protocolos USB HID foram mapeados via engenharia reversa para oferecer contro
 
 ### Flags de linha de comando
 
-**Instalador (`SuperFrame-Hub-Setup-1.0.0.exe` / `Uninstall.exe`):**
+**Instalador (`SuperFrame-Hub-Setup-<versão>.exe` / `Uninstall.exe`):**
 - `--silent` (ou `/S` / `/quiet`): instala silenciosamente com as opções padrão.
 - `--uninstall`: abre o desinstalador (pode ser combinado com `--silent`).
 - `--purge`: ao desinstalar, também remove os perfis e configurações salvas em `%APPDATA%\SuperFrameHub`.
@@ -82,7 +82,7 @@ Os protocolos USB HID foram mapeados via engenharia reversa para oferecer contro
 # Executar testes unitários do aplicativo
 cargo test --bin superframe-hub
 
-# Compilar o app + instalador standalone em dist\SuperFrame-Hub-Setup-1.0.0.exe
+# Compilar o app + instalador standalone em dist\SuperFrame-Hub-Setup-<versão>.exe
 powershell -ExecutionPolicy Bypass -File .\build-installer.ps1
 ```
 
@@ -97,6 +97,9 @@ cargo test --features installer-bundle --bin SuperFrame-Hub-Setup
 ## Estrutura do projeto
 
 ```text
+assets/
+  app.ico               # Ícone multi-resolução do app e do instalador
+  app.rc                # Recurso Windows para embutir o ícone via rc.exe
 src/
   main.rs               # Loop principal, janela WebView2, bandeja e workers de HID
   hid_protocol.rs       # Protocolo USB HID do mouse SuperFrame Flick Pro (PAW3395)
@@ -109,10 +112,18 @@ ui/
   styles.css            # Estilos e temas Dark / Light com variáveis CSS
   app.js                # Lógica de interface e comunicação IPC com o backend Rust
   installer.html        # Interface do assistente de instalação / desinstalação
-build-installer.ps1     # Script para compilar e empacotar dist\SuperFrame-Hub-Setup-1.0.0.exe
+.github/workflows/
+  ci.yml                # Testes, build do instalador e release automático em tags v*
+build.rs                # Incorporação do ícone nos executáveis em tempo de build
+build-installer.ps1     # Script para compilar e empacotar dist\SuperFrame-Hub-Setup-<versão>.exe
+CHANGELOG.md            # Histórico de versões em PT-BR
 ```
 
 ---
+
+## Histórico de versões
+
+Consulte o [CHANGELOG.md](CHANGELOG.md) para ver todas as mudanças por versão (atual: **v1.1.0**).
 
 ## Aviso Legal
 
