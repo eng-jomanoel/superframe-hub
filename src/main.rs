@@ -757,7 +757,8 @@ fn install_panic_hook() {
 }
 
 fn is_allowed_webview_uri(uri: &str) -> bool {
-    uri == "about:blank"
+    uri.is_empty()
+        || uri == "about:blank"
         || uri.starts_with("data:")
         || uri.starts_with("http://wry.")
         || uri.starts_with("https://wry.")
@@ -960,10 +961,13 @@ fn main() {
         None => return,
     };
 
-    let mut cfg = AppConfig::load_or_create();
+    let (mut cfg, cfg_notice) = AppConfig::load_or_create_with_notice();
     let mut telemetry = TelemetrySnapshot::default();
     let mut kb_status = KbStatus::default();
     let mut logs: Vec<String> = vec!["SuperFrame Hub started.".into()];
+    if let Some(note) = cfg_notice {
+        logs.push(note);
+    }
     let embedded_html = build_embedded_html();
 
     let event_loop = EventLoopBuilder::<UserEvent>::with_user_event().build();

@@ -162,15 +162,6 @@ function applyTheme(theme, persist = false) {
   }
 }
 
-function escapeHtml(str) {
-  return String(str ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
 function safeHexColor(val, fallback = "#22D3EE") {
   return /^#[0-9a-fA-F]{6}$/.test(String(val ?? "")) ? String(val) : fallback;
 }
@@ -460,10 +451,14 @@ function renderAll() {
   $("chkSmoothPct").checked = !!state.config.tray.show_smooth_percent;
   $("numLowThreshold").value = state.config.tray.low_battery_threshold;
 
-  // Poll rate segmented
+  // Poll rate segmented (official firmware omits Profile 2's per-profile slot)
+  const isProfile2 = state.config.active_profile === 1;
   document.querySelectorAll("#pollSegmented button").forEach((b) => {
     b.classList.toggle("active", Number(b.dataset.hz) === p.poll_rate_hz);
+    b.disabled = isProfile2;
   });
+  const pollNote = $("pollProfile2Note");
+  if (pollNote) pollNote.hidden = !isProfile2;
 
   // DPI list
   renderDpiList(p);

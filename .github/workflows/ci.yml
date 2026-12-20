@@ -7,12 +7,28 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   build-and-test:
     runs-on: windows-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Read version from Cargo.toml
+        id: meta
+        shell: pwsh
+        run: |
+          $toml = Get-Content Cargo.toml -Raw
+          if ($toml -match '(?m)^version\s*=\s*"([^"]+)"') {
+            "version=$($Matches[1])" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+          } else {
+            throw "Could not parse version from Cargo.toml"
+          }
 
       - name: Install Rust toolchain
         uses: dtolnay/rust-toolchain@stable
@@ -36,10 +52,12 @@ jobs:
       - name: Generate SHA256SUMS.txt
         shell: pwsh
         run: |
-          $setupHash = (Get-FileHash -Algorithm SHA256 -Path dist\SuperFrame-Hub-Setup-1.0.0.exe).Hash.ToLower()
+          $ver = "${{ steps.meta.outputs.version }}"
+          $setupName = "SuperFrame-Hub-Setup-$ver.exe"
+          $setupHash = (Get-FileHash -Algorithm SHA256 -Path "dist\$setupName").Hash.ToLower()
           $appHash = (Get-FileHash -Algorithm SHA256 -Path target\release\superframe-hub.exe).Hash.ToLower()
           @(
-            "$setupHash  SuperFrame-Hub-Setup-1.0.0.exe"
+            "$setupHash  $setupName"
             "$appHash  superframe-hub.exe"
           ) | Set-Content -Path dist\SHA256SUMS.txt -Encoding ascii
           Get-Content dist\SHA256SUMS.txt
@@ -49,5 +67,26 @@ jobs:
         with:
           name: SuperFrame-Hub-Windows
           path: |
-            dist\SuperFrame-Hub-Setup-1.0.0.exe
+            dist\SuperFrame-Hub-Setup-${{ steps.meta.outputs.version }}.exe
             dist\SHA256SUMS.txt
+
+  release:
+    needs: build-and-test
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download installer artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: SuperFrame-Hub-Windows
+          path: dist
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/SuperFrame-Hub-Setup-${{ needs.build-and-test.outputs.version }}.exe
+            dist/SHA256SUMS.txt
+          generate_release_notes: true

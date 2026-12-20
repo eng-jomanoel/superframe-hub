@@ -21,8 +21,15 @@ try {
         New-Item -ItemType Directory -Path $DistDir -Force | Out-Null
     }
 
+    $CargoToml = Get-Content -Path (Join-Path $ProjectRoot "Cargo.toml") -Raw
+    if ($CargoToml -match '(?m)^version\s*=\s*"([^"]+)"') {
+        $Version = $Matches[1]
+    } else {
+        throw "Could not parse version from Cargo.toml"
+    }
+
     $SourceExe = Join-Path $ProjectRoot "target\release\SuperFrame-Hub-Setup.exe"
-    $DestExe = Join-Path $DistDir "SuperFrame-Hub-Setup-1.0.0.exe"
+    $DestExe = Join-Path $DistDir "SuperFrame-Hub-Setup-$Version.exe"
     Copy-Item -Path $SourceExe -Destination $DestExe -Force
 
     $Item = Get-Item -Path $DestExe

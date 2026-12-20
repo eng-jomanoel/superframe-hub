@@ -3,6 +3,7 @@ use crate::keyboard_protocol::KeyboardLighting;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::fs;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 
 #[cfg(windows)]
@@ -365,33 +366,43 @@ impl AppConfig {
         base.join(LEGACY_CONFIG_DIR_NAME).join("config.json")
     }
 
-    pub fn load_or_create() -> Self {
+    pub fn load_or_create_with_notice() -> (Self, Option<String>) {
         let path = Self::config_path();
         let _ = migrate_legacy_config(&Self::legacy_config_path(), &path);
-        if let Some(mut cfg) = Self::load_or_backup(&path) {
+        let (parsed, backup_opt) = Self::load_or_backup(&path);
+        if let Some(mut cfg) = parsed {
             cfg.normalize();
             cfg.tray.autostart = is_autostart_enabled();
-            return cfg;
+            return (cfg, None);
         }
+        let notice = backup_opt.map(|bak| {
+            format!(
+                "Corrupt config.json was backed up to {} — defaults restored.",
+                bak.display()
+            )
+        });
         let mut cfg = Self::default();
         // Best-effort import from the official SuperFrame app on first run (read-only).
         let _ = cfg.import_official_configs();
         cfg.normalize();
         cfg.tray.autostart = is_autostart_enabled();
         let _ = cfg.save();
-        cfg
+        (cfg, notice)
     }
 
     /// Load and parse config JSON from `path`. If the file exists but is corrupt,
-    /// preserve it as `<path>.bak` (best-effort) before returning `None`.
-    pub fn load_or_backup(path: &Path) -> Option<Self> {
-        let raw = fs::read_to_string(path).ok()?;
+    /// preserve it as `<path>.bak` (best-effort) and return the backup path.
+    pub fn load_or_backup(path: &Path) -> (Option<Self>, Option<PathBuf>) {
+        let raw = match fs::read_to_string(path) {
+            Ok(s) => s,
+            Err(_) => return (None, None),
+        };
         match serde_json::from_str::<AppConfig>(&raw) {
-            Ok(cfg) => Some(cfg),
+            Ok(cfg) => (Some(cfg), None),
             Err(_) => {
                 let backup = backup_path_for(path);
-                let _ = fs::copy(path, &backup);
-                None
+                let bak_ok = fs::copy(path, &backup).is_ok();
+                (None, if bak_ok { Some(backup) } else { None })
             }
         }
     }
@@ -438,22 +449,30 @@ impl AppConfig {
         l.speed = l.speed.min(4);
         l.direction = if l.direction != 0 { 1 } else { 0 };
         l.side_brightness = l.side_brightness.min(100);
-        l.side_mode = l.side_mode.min(3);
-        l.side_color = l.side_color.min(7);
+        if l.side_mode > 3 {
+            l.side_mode = 0;
+        }
+        if l.side_color > 7 {
+            l.side_color = 0;
+        }
     }
 
     pub fn save(&self) -> Result<(), String> {
         self.save_to_path(&Self::config_path())
     }
 
-    /// Atomically write config JSON to `path` via a sibling `.tmp` file.
+    /// Atomically write config JSON to `path` via a synced sibling `.tmp` file.
     pub fn save_to_path(&self, path: &Path) -> Result<(), String> {
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent).map_err(|e| e.to_string())?;
         }
         let json = serde_json::to_string_pretty(self).map_err(|e| e.to_string())?;
         let tmp = temp_path_for(path);
-        fs::write(&tmp, json.as_bytes()).map_err(|e| e.to_string())?;
+        {
+            let mut f = fs::File::create(&tmp).map_err(|e| e.to_string())?;
+            f.write_all(json.as_bytes()).map_err(|e| e.to_string())?;
+            f.sync_all().map_err(|e| e.to_string())?;
+        }
         if let Err(e) = replace_file_atomic(&tmp, path) {
             let _ = fs::remove_file(&tmp);
             return Err(e);
@@ -946,15 +965,19 @@ mod tests {
         cfg.save_to_path(&cfg_path).expect("atomic save succeeds");
         assert!(!temp_path_for(&cfg_path).exists());
 
-        let loaded = AppConfig::load_or_backup(&cfg_path).expect("valid config reloads");
+        let (loaded_opt, bak_opt) = AppConfig::load_or_backup(&cfg_path);
+        assert!(bak_opt.is_none());
+        let loaded = loaded_opt.expect("valid config reloads");
         assert_eq!(loaded.active_profile, 3);
         assert_eq!(loaded.theme, "light");
 
         // Corrupt JSON should return None AND preserve the bad file in .bak
         let bad = "{truncated";
         fs::write(&cfg_path, bad).unwrap();
-        assert!(AppConfig::load_or_backup(&cfg_path).is_none());
+        let (corrupt_opt, corrupt_bak) = AppConfig::load_or_backup(&cfg_path);
+        assert!(corrupt_opt.is_none());
         let bak = backup_path_for(&cfg_path);
+        assert_eq!(corrupt_bak, Some(bak.clone()));
         assert!(bak.exists());
         assert_eq!(fs::read_to_string(&bak).unwrap(), bad);
 
@@ -982,8 +1005,8 @@ mod tests {
         assert_eq!(l.speed, 4);
         assert_eq!(l.direction, 1);
         assert_eq!(l.side_brightness, 100);
-        assert_eq!(l.side_mode, 3);
-        assert_eq!(l.side_color, 7);
+        assert_eq!(l.side_mode, 0);
+        assert_eq!(l.side_color, 0);
         assert_eq!(cfg.profiles[0].dpi_stages[0].color, "#22D3EE");
         assert_eq!(cfg.profiles[0].dpi_stages[1].color, "#12abEF");
     }

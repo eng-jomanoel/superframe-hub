@@ -214,10 +214,18 @@ pub fn build_lighting_write_packet(
     tx[19] = cfg.b;
     tx[20] = if cfg.knob_volume_mode { 0xFF } else { 0x00 };
     tx[21] = cfg.side_brightness.min(100);
-    let side_mode = cfg.side_mode.min(3);
+    let side_mode = if cfg.side_mode <= 3 {
+        cfg.side_mode
+    } else {
+        0
+    };
     tx[22] = side_mode;
     if side_mode == 3 {
-        tx[24] = cfg.side_color.min(7);
+        tx[24] = if cfg.side_color <= 7 {
+            cfg.side_color
+        } else {
+            0
+        };
     }
     let mut game_disable = template[26] & !0x07;
     if cfg.disable_win {
@@ -675,13 +683,19 @@ mod tests {
         assert_eq!(tx_rainbow[22], 0);
         assert_eq!(tx_rainbow[24], template[24]);
 
-        // Out-of-range side_mode / side_color must clamp safely
-        let mut cfg_oob = cfg.clone();
-        cfg_oob.side_mode = 99;
-        cfg_oob.side_color = 42;
-        let tx_oob = build_lighting_write_packet(&template, &cfg_oob);
-        assert_eq!(tx_oob[22], 3);
-        assert_eq!(tx_oob[24], 7);
+        // Out-of-range side_mode / side_color must fall back to default 0 safely
+        let mut cfg_oob_mode = cfg.clone();
+        cfg_oob_mode.side_mode = 99;
+        let tx_oob_mode = build_lighting_write_packet(&template, &cfg_oob_mode);
+        assert_eq!(tx_oob_mode[22], 0);
+        assert_eq!(tx_oob_mode[24], template[24]);
+
+        let mut cfg_oob_color = cfg.clone();
+        cfg_oob_color.side_mode = 3;
+        cfg_oob_color.side_color = 42;
+        let tx_oob_color = build_lighting_write_packet(&template, &cfg_oob_color);
+        assert_eq!(tx_oob_color[22], 3);
+        assert_eq!(tx_oob_color[24], 0);
     }
 
     #[test]
