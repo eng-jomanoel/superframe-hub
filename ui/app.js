@@ -248,7 +248,12 @@ function renderTelemetry() {
   const useSmooth = state.config?.tray?.show_smooth_percent;
   const threshold = state.config?.tray?.low_battery_threshold ?? 20;
 
+  const tbPill = $("tbMousePill");
+  const tbDot = $("tbMouseDot");
+  const tbPct = $("tbMousePct");
+
   if (t.mode === "disconnected" || !bat) {
+    if (tbPill) tbPill.hidden = true;
     $("connLabel").textContent = `Mouse: ${connText}`;
     $("batteryPct").textContent = "--%";
     $("batteryState").textContent = t.mode === "disconnected" ? "Receiver not found" : "Reading...";
@@ -263,6 +268,11 @@ function renderTelemetry() {
   }
 
   if (bat.sleeping) {
+    if (tbPill) {
+      tbPill.hidden = false;
+      tbDot.className = "dot sleeping";
+      tbPct.textContent = "zZ";
+    }
     dot.classList.add("sleeping");
     ovDot.classList.add("sleeping");
     $("connLabel").textContent = "Mouse: Sleeping";
@@ -299,6 +309,11 @@ function renderTelemetry() {
   }
 
   $("connLabel").textContent = `Mouse · ${pct}%`;
+  if (tbPill) {
+    tbPill.hidden = false;
+    tbDot.className = "dot " + (bat.charging ? "charging" : "online");
+    tbPct.textContent = `${pct}%${bat.charging ? " ⚡" : ""}`;
+  }
   $("batteryPct").textContent = `${pct}%`;
   $("batteryState").textContent = stateText;
   $("batteryState").style.color = color;
@@ -1104,6 +1119,37 @@ function initStaticControls() {
     sendIpc("apply_config", { config: state.config });
   };
 
+  // Custom frameless titlebar & edge resizing
+  const titlebar = $("titlebar");
+  if (titlebar) {
+    titlebar.addEventListener("mousedown", (e) => {
+      if (e.button === 0 && !e.target.closest("button, select, input, a")) {
+        sendIpc("win_drag");
+      }
+    });
+    titlebar.addEventListener("dblclick", (e) => {
+      if (!e.target.closest("button, select, input, a")) {
+        sendIpc("win_maximize");
+      }
+    });
+  }
+  const btnMin = $("btnWinMin");
+  if (btnMin) btnMin.onclick = () => sendIpc("win_minimize");
+  const btnMax = $("btnWinMax");
+  if (btnMax) btnMax.onclick = () => sendIpc("win_maximize");
+  const btnClose = $("btnWinClose");
+  if (btnClose) btnClose.onclick = () => sendIpc("win_close");
+  const tbMousePillEl = $("tbMousePill");
+  if (tbMousePillEl) tbMousePillEl.onclick = () => switchTab("overview");
+  document.querySelectorAll(".resize-edge").forEach((edge) => {
+    edge.addEventListener("mousedown", (e) => {
+      if (e.button === 0 && edge.dataset.resize) {
+        e.preventDefault();
+        sendIpc("win_resize", { dir: edge.dataset.resize });
+      }
+    });
+  });
+
   // Initialize default theme state before host init arrives
   applyTheme("dark", false);
 }
@@ -1127,6 +1173,10 @@ window.__FPC_RECEIVE__ = (msg) => {
   switch (msg.type) {
     case "init":
       state.config = msg.config;
+      if (msg.version && $("titlebarVer")) {
+        $("titlebarVer").textContent = `v${msg.version}`;
+        $("titlebarVer").hidden = false;
+      }
       state.savedJson = JSON.stringify(msg.config.profiles);
       state.savedActiveProfile = msg.config.active_profile;
       state.telemetry = msg.telemetry;
@@ -1189,6 +1239,17 @@ window.__FPC_RECEIVE__ = (msg) => {
       toast(msg.message, msg.kind || "ok");
       if (msg.log) appendLog(msg.log);
       break;
+    case "win_state": {
+      const frame = $("windowFrame");
+      if (frame) frame.classList.toggle("maximized", !!msg.maximized);
+      const maxBtn = $("btnWinMax");
+      if (maxBtn) {
+        const lbl = msg.maximized ? "Restore" : "Maximize";
+        maxBtn.title = lbl;
+        maxBtn.setAttribute("aria-label", lbl);
+      }
+      break;
+    }
     case "log":
       appendLog(msg.line);
       break;

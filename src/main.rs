@@ -22,7 +22,7 @@ use tao::dpi::LogicalSize;
 use tao::event::{Event, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoopBuilder, EventLoopProxy};
 use tao::platform::windows::WindowExtWindows;
-use tao::window::{Icon as WindowIcon, Window, WindowBuilder};
+use tao::window::{Icon as WindowIcon, ResizeDirection, Window, WindowBuilder};
 use tray_icon::menu::{CheckMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu};
 use tray_icon::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
 use wry::{WebView, WebViewBuilder};
@@ -137,6 +137,8 @@ struct IncomingIpc {
     index: Option<usize>,
     #[serde(default)]
     theme: Option<String>,
+    #[serde(default)]
+    dir: Option<String>,
 }
 
 fn spawn_hid_worker(proxy: EventLoopProxy<UserEvent>, initial_poll_secs: u64) -> Sender<WorkerCmd> {
@@ -712,13 +714,30 @@ fn resolve_use_dark_titlebar(theme: &str) -> bool {
 fn apply_titlebar_theme(window: &Window, theme: &str) {
     use windows_sys::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_USE_IMMERSIVE_DARK_MODE};
     let hwnd = window.hwnd() as _;
-    let enabled: i32 = if resolve_use_dark_titlebar(theme) { 1 } else { 0 };
+    let dark = resolve_use_dark_titlebar(theme);
+    let enabled: i32 = if dark { 1 } else { 0 };
+    // Windows 11 rounded corners (DWMWA_WINDOW_CORNER_PREFERENCE = 33, DWMWCP_ROUND = 2)
+    let corner_pref: u32 = 2;
+    // Windows 11 border color (DWMWA_BORDER_COLOR = 34, COLORREF 0x00BBGGRR)
+    let border_color: u32 = if dark { 0x003B_261D } else { 0x00E1_D5CB };
     unsafe {
         let _ = DwmSetWindowAttribute(
             hwnd,
             DWMWA_USE_IMMERSIVE_DARK_MODE as u32,
             &enabled as *const _ as *const _,
             std::mem::size_of::<i32>() as u32,
+        );
+        let _ = DwmSetWindowAttribute(
+            hwnd,
+            33,
+            &corner_pref as *const _ as *const _,
+            std::mem::size_of::<u32>() as u32,
+        );
+        let _ = DwmSetWindowAttribute(
+            hwnd,
+            34,
+            &border_color as *const _ as *const _,
+            std::mem::size_of::<u32>() as u32,
         );
     }
 }
@@ -780,6 +799,7 @@ fn create_window_and_webview(
 
     let mut wb = WindowBuilder::new()
         .with_title("SuperFrame Hub")
+        .with_decorations(false)
         .with_inner_size(LogicalSize::new(1060.0, 700.0))
         .with_min_inner_size(LogicalSize::new(880.0, 580.0));
     if let Some(ic) = icon_rgba {
@@ -1064,6 +1084,20 @@ fn main() {
                 webview = None;
                 window = None;
             }
+            Event::WindowEvent {
+                event: WindowEvent::Resized(_),
+                ..
+            } => {
+                if let Some(w) = window.as_ref() {
+                    push_json(
+                        &webview,
+                        &serde_json::json!({
+                            "type": "win_state",
+                            "maximized": w.is_maximized(),
+                        }),
+                    );
+                }
+            }
             Event::UserEvent(ue) => match ue {
                 UserEvent::TrayClick => {
                     if let Some(w) = window.as_ref() {
@@ -1293,16 +1327,75 @@ fn main() {
                     if let Ok(msg) = serde_json::from_str::<IncomingIpc>(&raw) {
                         match msg.cmd.as_str() {
                             "ready" => {
+                                let is_max = window
+                                    .as_ref()
+                                    .map(|w| w.is_maximized())
+                                    .unwrap_or(false);
                                 push_json(
                                     &webview,
                                     &serde_json::json!({
                                         "type": "init",
+                                        "version": env!("CARGO_PKG_VERSION"),
                                         "config": cfg,
                                         "telemetry": telemetry,
                                         "kb_status": kb_status,
                                         "logs": logs,
                                     }),
                                 );
+                                push_json(
+                                    &webview,
+                                    &serde_json::json!({
+                                        "type": "win_state",
+                                        "maximized": is_max,
+                                    }),
+                                );
+                            }
+                            "win_drag" => {
+                                if let Some(w) = window.as_ref() {
+                                    let _ = w.drag_window();
+                                }
+                            }
+                            "win_minimize" => {
+                                if let Some(w) = window.as_ref() {
+                                    w.set_minimized(true);
+                                }
+                            }
+                            "win_maximize" => {
+                                if let Some(w) = window.as_ref() {
+                                    let next = !w.is_maximized();
+                                    w.set_maximized(next);
+                                    push_json(
+                                        &webview,
+                                        &serde_json::json!({
+                                            "type": "win_state",
+                                            "maximized": next,
+                                        }),
+                                    );
+                                }
+                            }
+                            "win_close" => {
+                                webview = None;
+                                window = None;
+                            }
+                            "win_resize" => {
+                                if let (Some(w), Some(dir)) =
+                                    (window.as_ref(), msg.dir.as_deref())
+                                {
+                                    let rd = match dir {
+                                        "n" => Some(ResizeDirection::North),
+                                        "s" => Some(ResizeDirection::South),
+                                        "e" => Some(ResizeDirection::East),
+                                        "w" => Some(ResizeDirection::West),
+                                        "ne" => Some(ResizeDirection::NorthEast),
+                                        "nw" => Some(ResizeDirection::NorthWest),
+                                        "se" => Some(ResizeDirection::SouthEast),
+                                        "sw" => Some(ResizeDirection::SouthWest),
+                                        _ => None,
+                                    };
+                                    if let Some(d) = rd {
+                                        let _ = w.drag_resize_window(d);
+                                    }
+                                }
                             }
                             "kb_read" => {
                                 let _ = kb_tx.send(KbWorkerCmd::Read);
@@ -1444,6 +1537,7 @@ fn main() {
                                     &webview,
                                     &serde_json::json!({
                                         "type": "init",
+                                        "version": env!("CARGO_PKG_VERSION"),
                                         "config": cfg,
                                         "telemetry": telemetry,
                                         "kb_status": kb_status,

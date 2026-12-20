@@ -184,13 +184,114 @@ fn battery_color(percent: u8, charging: bool) -> [u8; 4] {
     }
 }
 
-/// Generate raw 32x32 RGBA bytes for the main app icon.
+/// Generate raw 32x32 RGBA bytes for the main app icon (matches assets/app.ico).
 pub fn build_app_icon_rgba() -> Vec<u8> {
-    let mut c = Canvas::new(32, 32);
-    c.fill_round_rect(1.0, 1.0, 31.0, 31.0, 8.0, [11, 16, 28, 255]);
-    c.stroke_round_rect(1.5, 1.5, 30.5, 30.5, 8.0, 2.0, [34, 211, 238, 230]);
-    c.draw_text_centered("SF", 16, 2, [240, 249, 255, 255]);
-    c.data
+    const UPPER: [(f32, f32); 9] = [
+        (-0.46, 0.04),
+        (-0.46, -0.22),
+        (-0.08, -0.56),
+        (0.48, -0.56),
+        (0.48, -0.31),
+        (0.01, -0.31),
+        (-0.14, -0.16),
+        (0.44, -0.16),
+        (0.22, 0.04),
+    ];
+
+    fn dist_seg(px: f32, py: f32, ax: f32, ay: f32, bx: f32, by: f32) -> f32 {
+        let (vx, vy) = (bx - ax, by - ay);
+        let (wx, wy) = (px - ax, py - ay);
+        let denom = vx * vx + vy * vy;
+        let t = if denom > 0.0 {
+            ((wx * vx + wy * vy) / denom).clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
+        (px - (ax + t * vx)).hypot(py - (ay + t * vy))
+    }
+
+    fn sd_poly(px: f32, py: f32, poly: &[(f32, f32)]) -> f32 {
+        let mut min_d = f32::MAX;
+        let mut inside = false;
+        let n = poly.len();
+        let mut j = n - 1;
+        for i in 0..n {
+            let (xi, yi) = poly[i];
+            let (xj, yj) = poly[j];
+            min_d = min_d.min(dist_seg(px, py, xi, yi, xj, yj));
+            if (yi > py) != (yj > py) && px < (xj - xi) * (py - yi) / (yj - yi + 1e-6) + xi {
+                inside = !inside;
+            }
+            j = i;
+        }
+        if inside { -min_d } else { min_d }
+    }
+
+    let lerp = |a: f32, b: f32, t: f32| a + (b - a) * t;
+    let size = 32usize;
+    let ss = 2usize;
+    let mut lower = [(0.0f32, 0.0f32); 9];
+    for (i, &(x, y)) in UPPER.iter().enumerate() {
+        lower[i] = (-x, -y);
+    }
+
+    let mut data = vec![0u8; size * size * 4];
+    for y in 0..size {
+        for x in 0..size {
+            let (mut sr, mut sg, mut sb, mut sa) = (0.0f32, 0.0f32, 0.0f32, 0.0f32);
+            for sy in 0..ss {
+                let ny = ((y as f32 + (sy as f32 + 0.5) / ss as f32) / size as f32) * 2.0 - 1.0;
+                for sx in 0..ss {
+                    let nx = ((x as f32 + (sx as f32 + 0.5) / ss as f32) / size as f32) * 2.0 - 1.0;
+                    let dx = nx.abs() - 0.88 + 0.34;
+                    let dy = ny.abs() - 0.88 + 0.34;
+                    let d_bg = dx.max(0.0).hypot(dy.max(0.0)) + dx.max(dy).min(0.0) - 0.34;
+                    let a_bg = (0.5 - d_bg * 20.0).clamp(0.0, 1.0);
+                    if a_bg <= 0.001 {
+                        continue;
+                    }
+                    let diag = ((nx + ny + 1.8) / 3.6).clamp(0.0, 1.0);
+                    let mut r = lerp(9.0, 22.0, diag);
+                    let mut g = lerp(15.0, 38.0, diag);
+                    let mut b = lerp(27.0, 66.0, diag);
+
+                    let rim_t = ((nx - ny + 1.6) / 3.2).clamp(0.0, 1.0);
+                    let rim_band = (-((d_bg + 0.04) / 0.042).powi(2)).exp() * 0.78;
+                    r = lerp(r, lerp(34.0, 16.0, rim_t), rim_band);
+                    g = lerp(g, lerp(211.0, 185.0, rim_t), rim_band);
+                    b = lerp(b, lerp(238.0, 129.0, rim_t), rim_band);
+
+                    let cov_up = (0.5 - sd_poly(nx, ny, &UPPER) * 24.0).clamp(0.0, 1.0);
+                    if cov_up > 0.0 {
+                        let t = ((nx + 0.46) / 0.94).clamp(0.0, 1.0);
+                        r = lerp(r, lerp(103.0, 34.0, t), cov_up);
+                        g = lerp(g, lerp(232.0, 211.0, t), cov_up);
+                        b = lerp(b, lerp(249.0, 238.0, t), cov_up);
+                    }
+                    let cov_lo = (0.5 - sd_poly(nx, ny, &lower) * 24.0).clamp(0.0, 1.0);
+                    if cov_lo > 0.0 {
+                        let t = ((nx + 0.48) / 0.94).clamp(0.0, 1.0);
+                        r = lerp(r, lerp(16.0, 52.0, t), cov_lo);
+                        g = lerp(g, lerp(185.0, 211.0, t), cov_lo);
+                        b = lerp(b, lerp(129.0, 153.0, t), cov_lo);
+                    }
+
+                    sr += r * a_bg;
+                    sg += g * a_bg;
+                    sb += b * a_bg;
+                    sa += a_bg;
+                }
+            }
+            let idx = (y * size + x) * 4;
+            if sa > 0.001 {
+                data[idx] = (sr / sa).clamp(0.0, 255.0).round() as u8;
+                data[idx + 1] = (sg / sa).clamp(0.0, 255.0).round() as u8;
+                data[idx + 2] = (sb / sa).clamp(0.0, 255.0).round() as u8;
+                data[idx + 3] = ((sa / (ss * ss) as f32) * 255.0).clamp(0.0, 255.0).round() as u8;
+            }
+        }
+    }
+    data
 }
 
 /// Generate the main app icon (used for fallback tray icon).

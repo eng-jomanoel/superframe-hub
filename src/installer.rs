@@ -756,18 +756,37 @@ fn run_gui(cli: CliOptions) {
 
     let window = WindowBuilder::new()
         .with_title(title)
-        .with_inner_size(LogicalSize::new(540.0, 470.0))
+        .with_decorations(false)
+        .with_inner_size(LogicalSize::new(540.0, 496.0))
         .with_resizable(false)
         .with_maximizable(false)
         .build(&event_loop)
         .expect("Failed to create installer window");
 
     #[cfg(windows)]
-    apply_dwm_theme(&window, system_prefers_dark());
+    {
+        apply_dwm_theme(&window, system_prefers_dark());
+        let corner_pref: u32 = 2; // DWMWCP_ROUND
+        unsafe {
+            let _ = DwmSetWindowAttribute(
+                window.hwnd() as _,
+                33,
+                &corner_pref as *const _ as *const _,
+                std::mem::size_of::<u32>() as u32,
+            );
+        }
+    }
 
     let ipc_proxy = proxy.clone();
     let webview = WebViewBuilder::new()
         .with_html(INSTALLER_HTML)
+        .with_navigation_handler(|uri| {
+            uri.is_empty()
+                || uri == "about:blank"
+                || uri.starts_with("data:")
+                || uri.starts_with("http://wry.")
+                || uri.starts_with("https://wry.")
+        })
         .with_ipc_handler(move |req| {
             let _ = ipc_proxy.send_event(UserEvent::IpcMessage(req.body().to_string()));
         })
@@ -851,6 +870,12 @@ fn run_gui(cli: CliOptions) {
                                     purge: msg.purge.unwrap_or(false),
                                 };
                                 start_worker_uninstall(proxy.clone(), opts);
+                            }
+                            "win_drag" => {
+                                let _ = window.drag_window();
+                            }
+                            "win_minimize" => {
+                                window.set_minimized(true);
                             }
                             "close" if !busy => {
                                 if let Some(dir) = pending_cleanup_dir.take() {

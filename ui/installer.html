@@ -67,13 +67,69 @@
     display: flex;
     flex-direction: column;
     height: 100%;
+    border: 1px solid var(--border);
+  }
+
+  .inst-titlebar {
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .inst-tb-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-left: 14px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    pointer-events: none;
+  }
+
+  .inst-tb-left svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .inst-tb-controls {
+    display: flex;
+    height: 100%;
+  }
+
+  .inst-win-btn {
+    width: 44px;
+    height: 100%;
+    border: none;
+    border-radius: 0;
+    padding: 0;
+    background: transparent;
+    color: var(--muted);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    transition: background 0.12s ease, color 0.12s ease;
+  }
+
+  .inst-win-btn:hover {
+    background: var(--surface-2);
+    color: var(--text);
+  }
+
+  .inst-win-btn.close:hover {
+    background: #e81123;
+    color: #ffffff;
   }
 
   .header {
     display: flex;
     align-items: center;
     gap: 14px;
-    padding: 20px 24px 18px;
+    padding: 18px 24px 16px;
     background: var(--surface);
     border-bottom: 1px solid var(--border);
   }
@@ -82,16 +138,18 @@
     width: 44px;
     height: 44px;
     border-radius: 12px;
-    background: linear-gradient(135deg, #22d3ee 0%, #10b981 100%);
-    color: #05161f;
-    font-weight: 800;
-    font-size: 16px;
-    letter-spacing: -0.04em;
+    background: linear-gradient(145deg, #090f1b 0%, #162640 100%);
+    border: 1px solid rgba(34, 211, 238, 0.5);
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    box-shadow: 0 6px 18px rgba(34, 211, 238, 0.25);
+    box-shadow: 0 6px 18px rgba(34, 211, 238, 0.22);
+  }
+
+  .badge svg {
+    width: 28px;
+    height: 28px;
   }
 
   .badge.uninstall {
@@ -407,8 +465,32 @@
 </head>
 <body>
 <div class="shell">
+  <div class="inst-titlebar" id="instTitlebar">
+    <div class="inst-tb-left">
+      <svg viewBox="0 0 64 64" fill="none">
+        <defs><linearGradient id="tbG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#22d3ee"/><stop offset="100%" stop-color="#10b981"/></linearGradient></defs>
+        <rect x="4" y="4" width="56" height="56" rx="16" fill="#0d1526" stroke="url(#tbG)" stroke-width="3"/>
+        <path d="M17 33V24L30 14H47V22H32L27 27H46L39 33H17Z" fill="#22d3ee"/>
+        <path d="M47 31V40L34 50H17V42H32L37 37H18L25 31H47Z" fill="#10b981"/>
+      </svg>
+      <span>SuperFrame Hub Setup</span>
+    </div>
+    <div class="inst-tb-controls">
+      <button type="button" class="inst-win-btn" id="btnInstMin" aria-label="Minimize" title="Minimize">
+        <svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 5h10" stroke="currentColor" stroke-width="1.2"/></svg>
+      </button>
+      <button type="button" class="inst-win-btn close" id="btnInstClose" aria-label="Close" title="Close">
+        <svg width="10" height="10" viewBox="0 0 10 10"><path d="M1 1l8 8M9 1L1 9" stroke="currentColor" stroke-width="1.2"/></svg>
+      </button>
+    </div>
+  </div>
   <header class="header">
-    <div id="badge" class="badge">SF</div>
+    <div id="badge" class="badge">
+      <svg viewBox="0 0 64 64" fill="none">
+        <path d="M14 34V23L29 11H50V20H33L27 26H49L41 34H14Z" fill="#22d3ee"/>
+        <path d="M50 30V41L35 53H14V44H31L37 38H15L23 30H50Z" fill="#10b981"/>
+      </svg>
+    </div>
     <div class="title-block">
       <div class="title-row">
         <h1 id="headerTitle">SuperFrame Hub</h1>
@@ -635,6 +717,16 @@
       showOnly("viewDone");
       el("btnAction").focus();
     }
+
+    el("instTitlebar").addEventListener("mousedown", (e) => {
+      if (e.button === 0 && !e.target.closest("button")) {
+        send({ cmd: "win_drag" });
+      }
+    });
+    el("btnInstMin").addEventListener("click", () => send({ cmd: "win_minimize" }));
+    el("btnInstClose").addEventListener("click", () => {
+      if (!state.busy) send({ cmd: "close" });
+    });
 
     el("btnCancel").addEventListener("click", () => {
       if (!state.busy) send({ cmd: "close" });

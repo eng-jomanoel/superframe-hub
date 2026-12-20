@@ -7,16 +7,57 @@
   <style>/*__INLINE_CSS__*/</style>
 </head>
 <body>
-  <div class="app-shell">
-    <!-- Sidebar Navigation -->
-    <aside class="sidebar">
-      <div class="brand">
-        <div class="brand-mark">SF</div>
-        <div>
-          <div class="brand-title">SuperFrame Hub</div>
-          <div class="brand-sub">Peripherals Control</div>
-        </div>
+  <div class="window-frame" id="windowFrame">
+    <!-- Custom Frameless Titlebar -->
+    <header class="titlebar" id="titlebar">
+      <div class="titlebar-left">
+        <svg class="titlebar-logo" viewBox="0 0 64 64" fill="none">
+          <defs>
+            <linearGradient id="tbRim" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#22d3ee"/>
+              <stop offset="100%" stop-color="#10b981"/>
+            </linearGradient>
+          </defs>
+          <rect x="4" y="4" width="56" height="56" rx="16" fill="#0d1526" stroke="url(#tbRim)" stroke-width="3.2"/>
+          <path d="M17 33V24L30 14H47V22H32L27 27H46L39 33H17Z" fill="#22d3ee"/>
+          <path d="M47 31V40L34 50H17V42H32L37 37H18L25 31H47Z" fill="#10b981"/>
+        </svg>
+        <span class="titlebar-title">SuperFrame Hub</span>
+        <span class="titlebar-ver" id="titlebarVer" hidden></span>
       </div>
+      <div class="titlebar-right">
+        <button type="button" class="tb-mouse-pill" id="tbMousePill" title="Jump to Flick Pro telemetry" hidden>
+          <span class="dot" id="tbMouseDot"></span>
+          <span id="tbMousePct">--%</span>
+        </button>
+        <button type="button" class="win-btn" id="btnWinMin" title="Minimize" aria-label="Minimize">
+          <svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 5h10" stroke="currentColor" stroke-width="1.2"/></svg>
+        </button>
+        <button type="button" class="win-btn" id="btnWinMax" title="Maximize" aria-label="Maximize">
+          <svg class="icon-max" width="10" height="10" viewBox="0 0 10 10" fill="none"><rect x="0.75" y="0.75" width="8.5" height="8.5" rx="1" stroke="currentColor" stroke-width="1.2"/></svg>
+          <svg class="icon-restore" width="10" height="10" viewBox="0 0 10 10" fill="none"><rect x="0.75" y="2.75" width="6.5" height="6.5" rx="0.8" stroke="currentColor" stroke-width="1.1"/><path d="M3 2.75V1.25c0-.3.2-.5.5-.5h5.25c.3 0 .5.2.5.5v5.25c0 .3-.2.5-.5.5H7.25" stroke="currentColor" stroke-width="1.1"/></svg>
+        </button>
+        <button type="button" class="win-btn win-close" id="btnWinClose" title="Close to Tray" aria-label="Close to Tray">
+          <svg width="10" height="10" viewBox="0 0 10 10"><path d="M1 1l8 8M9 1L1 9" stroke="currentColor" stroke-width="1.25"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="app-shell">
+      <!-- Sidebar Navigation -->
+      <aside class="sidebar">
+        <div class="brand">
+          <div class="brand-mark">
+            <svg viewBox="0 0 64 64" fill="none">
+              <path d="M14 34V23L29 11H50V20H33L27 26H49L41 34H14Z" fill="#22d3ee"/>
+              <path d="M50 30V41L35 53H14V44H31L37 38H15L23 30H50Z" fill="#10b981"/>
+            </svg>
+          </div>
+          <div>
+            <div class="brand-title">SuperFrame Hub</div>
+            <div class="brand-sub">Peripherals Control</div>
+          </div>
+        </div>
 
       <nav class="nav">
         <div class="nav-section">Hub</div>
@@ -741,6 +782,17 @@
         </div>
       </div>
     </main>
+    </div>
+
+    <!-- Invisible Frameless Resize Edges -->
+    <div class="resize-edge resize-n" data-resize="n"></div>
+    <div class="resize-edge resize-s" data-resize="s"></div>
+    <div class="resize-edge resize-w" data-resize="w"></div>
+    <div class="resize-edge resize-e" data-resize="e"></div>
+    <div class="resize-edge resize-nw" data-resize="nw"></div>
+    <div class="resize-edge resize-ne" data-resize="ne"></div>
+    <div class="resize-edge resize-sw" data-resize="sw"></div>
+    <div class="resize-edge resize-se" data-resize="se"></div>
   </div>
 
   <div class="toast-wrap" id="toastWrap"></div>
