@@ -27,10 +27,12 @@ try {
 
     $Item = Get-Item -Path $DestExe
     $SizeMB = [math]::Round($Item.Length / 1MB, 2)
+    $Hash = (Get-FileHash -Algorithm SHA256 -Path $DestExe).Hash.ToLower()
     Write-Host ""
     Write-Host "Build complete:" -ForegroundColor Green
     Write-Host "  Output: $DestExe"
     Write-Host "  Size:   $($Item.Length) bytes ($SizeMB MB)"
+    Write-Host "  SHA256: $Hash"
 }
 finally {
     Pop-Location

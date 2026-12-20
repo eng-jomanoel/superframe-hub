@@ -724,12 +724,51 @@ fn push_json(webview: &Option<WebView>, value: &serde_json::Value) {
     }
 }
 
+#[cfg(windows)]
+fn show_error_dialog(title: &str, message: &str) {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{MessageBoxW, MB_ICONERROR, MB_OK};
+    let title_w: Vec<u16> = title.encode_utf16().chain(Some(0)).collect();
+    let msg_w: Vec<u16> = message.encode_utf16().chain(Some(0)).collect();
+    unsafe {
+        MessageBoxW(
+            std::ptr::null_mut(),
+            msg_w.as_ptr(),
+            title_w.as_ptr(),
+            MB_OK | MB_ICONERROR,
+        );
+    }
+}
+
+#[cfg(not(windows))]
+fn show_error_dialog(title: &str, message: &str) {
+    eprintln!("{title}: {message}");
+}
+
+fn install_panic_hook() {
+    let default_hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        let path = AppConfig::config_path().with_file_name("panic.log");
+        if let Some(parent) = path.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        let _ = std::fs::write(&path, format!("SuperFrame Hub panic:\n{info}\n"));
+        default_hook(info);
+    }));
+}
+
+fn is_allowed_webview_uri(uri: &str) -> bool {
+    uri == "about:blank"
+        || uri.starts_with("data:")
+        || uri.starts_with("http://wry.")
+        || uri.starts_with("https://wry.")
+}
+
 fn create_window_and_webview(
     event_loop: &tao::event_loop::EventLoopWindowTarget<UserEvent>,
     proxy: EventLoopProxy<UserEvent>,
     html: &str,
     theme: &str,
-) -> (Window, WebView) {
+) -> Result<(Window, WebView), String> {
     let icon_rgba = WindowIcon::from_rgba(tray::build_app_icon_rgba(), 32, 32).ok();
 
     let mut wb = WindowBuilder::new()
@@ -739,19 +778,22 @@ fn create_window_and_webview(
     if let Some(ic) = icon_rgba {
         wb = wb.with_window_icon(Some(ic));
     }
-    let window = wb.build(event_loop).expect("failed to build window");
+    let window = wb
+        .build(event_loop)
+        .map_err(|e| format!("Failed to create window: {e}"))?;
     #[cfg(windows)]
     apply_titlebar_theme(&window, theme);
 
     let webview = WebViewBuilder::new()
         .with_html(html)
+        .with_navigation_handler(|uri| is_allowed_webview_uri(&uri))
         .with_ipc_handler(move |req| {
             let _ = proxy.send_event(UserEvent::IpcMessage(req.body().to_string()));
         })
         .build(&window)
-        .expect("failed to build WebView2");
+        .map_err(|e| format!("Failed to initialize WebView2: {e}"))?;
 
-    (window, webview)
+    Ok((window, webview))
 }
 
 #[cfg(windows)]
@@ -910,6 +952,8 @@ fn main() {
     }
     let start_minimized = args.iter().any(|a| a == "--minimized");
 
+    install_panic_hook();
+
     #[cfg(windows)]
     let _mutex_guard = match ensure_single_instance() {
         Some(h) => h,
@@ -943,16 +987,31 @@ fn main() {
         let _ = proxy_menu.send_event(UserEvent::MenuAction(ev.id.0));
     }));
 
-    let initial_icon = tray::build_battery_icon(None, false, false, cfg.tray.icon_style)
+    let initial_icon = match tray::build_battery_icon(None, false, false, cfg.tray.icon_style)
         .or_else(|_| tray::build_app_icon())
-        .expect("failed to build initial tray icon");
-    let tray_icon = TrayIconBuilder::new()
+    {
+        Ok(ic) => ic,
+        Err(e) => {
+            show_error_dialog("SuperFrame Hub", &format!("Failed to build tray icon: {e}"));
+            return;
+        }
+    };
+    let tray_icon = match TrayIconBuilder::new()
         .with_icon(initial_icon)
         .with_tooltip("SuperFrame Hub — Scanning...")
         .with_menu(Box::new(build_tray_menu(&cfg)))
         .with_menu_on_left_click(false)
         .build()
-        .expect("failed to create system tray icon");
+    {
+        Ok(t) => t,
+        Err(e) => {
+            show_error_dialog(
+                "SuperFrame Hub",
+                &format!("Failed to create system tray icon: {e}"),
+            );
+            return;
+        }
+    };
 
     let worker_tx = spawn_hid_worker(proxy.clone(), cfg.tray.poll_interval_secs);
     let kb_tx = spawn_kb_worker(
@@ -966,10 +1025,21 @@ fn main() {
     let mut webview: Option<WebView> = None;
 
     if !start_minimized {
-        let (w, wv) =
-            create_window_and_webview(&event_loop, proxy.clone(), &embedded_html, &cfg.theme);
-        window = Some(w);
-        webview = Some(wv);
+        match create_window_and_webview(&event_loop, proxy.clone(), &embedded_html, &cfg.theme) {
+            Ok((w, wv)) => {
+                window = Some(w);
+                webview = Some(wv);
+            }
+            Err(e) => {
+                logs.push(format!("UI error: {e}"));
+                show_error_dialog(
+                    "SuperFrame Hub — UI Error",
+                    &format!(
+                        "{e}\n\nMake sure Microsoft Edge WebView2 Runtime is installed and up to date.\nThe system tray battery monitor and keyboard auto-restore will keep running."
+                    ),
+                );
+            }
+        }
     }
 
     event_loop.run(move |event, elwt, control_flow| {
@@ -989,10 +1059,26 @@ fn main() {
                     if let Some(w) = window.as_ref() {
                         w.set_focus();
                     } else {
-                        let (w, wv) =
-                            create_window_and_webview(elwt, proxy.clone(), &embedded_html, &cfg.theme);
-                        window = Some(w);
-                        webview = Some(wv);
+                        match create_window_and_webview(
+                            elwt,
+                            proxy.clone(),
+                            &embedded_html,
+                            &cfg.theme,
+                        ) {
+                            Ok((w, wv)) => {
+                                window = Some(w);
+                                webview = Some(wv);
+                            }
+                            Err(e) => {
+                                logs.push(format!("UI error: {e}"));
+                                show_error_dialog(
+                                    "SuperFrame Hub — UI Error",
+                                    &format!(
+                                        "{e}\n\nMake sure Microsoft Edge WebView2 Runtime is installed and up to date.\nThe tray monitor will keep running."
+                                    ),
+                                );
+                            }
+                        }
                     }
                 }
                 UserEvent::MenuAction(id) => match id.as_str() {
@@ -1000,14 +1086,26 @@ fn main() {
                         if let Some(w) = window.as_ref() {
                             w.set_focus();
                         } else {
-                            let (w, wv) = create_window_and_webview(
+                            match create_window_and_webview(
                                 elwt,
                                 proxy.clone(),
                                 &embedded_html,
                                 &cfg.theme,
-                            );
-                            window = Some(w);
-                            webview = Some(wv);
+                            ) {
+                                Ok((w, wv)) => {
+                                    window = Some(w);
+                                    webview = Some(wv);
+                                }
+                                Err(e) => {
+                                    logs.push(format!("UI error: {e}"));
+                                    show_error_dialog(
+                                        "SuperFrame Hub — UI Error",
+                                        &format!(
+                                            "{e}\n\nMake sure Microsoft Edge WebView2 Runtime is installed and up to date.\nThe tray monitor will keep running."
+                                        ),
+                                    );
+                                }
+                            }
                         }
                     }
                     "refresh" => {

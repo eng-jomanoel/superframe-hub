@@ -1,7 +1,10 @@
 use serde::{Deserialize, Serialize};
+#[cfg(windows)]
 use std::ffi::OsString;
 use std::fmt;
+#[cfg(windows)]
 use std::os::windows::ffi::OsStringExt;
+#[cfg(windows)]
 use std::ptr;
 
 #[cfg(windows)]
@@ -360,6 +363,9 @@ pub fn build_apply_transaction(p: &WriteProfilePayload) -> Vec<[u8; REPORT_LEN]>
     b1[14] = p.sleep_time.min(255) as u8; // tx[16]: LedSleepTime
     b1[15] = p.debounce_ms.min(32); // tx[17]
     b1[16] = (p.sensor_mode.min(2)) | if p.motion_wake { 0x80 } else { 0x00 }; // tx[18]
+    // tx[19..24] mirrors `SuperFrame Flick Pro.exe` (0x462460..0x46249a) verbatim:
+    // pollrate[0], AngleValue, pollrate[2], pollrate[3], pollrate[4]. Profile 2's
+    // per-profile polling slot is omitted by the official firmware protocol.
     b1[17] = poll_rate_to_code(p.poll_rate_per_profile_hz[0]); // tx[19]
     b1[18] = if p.angle_snapping { 1 } else { 0 }; // tx[20]
     b1[19] = poll_rate_to_code(p.poll_rate_per_profile_hz[2]); // tx[21]
@@ -716,8 +722,11 @@ impl HidConnection {
                 let wait = WaitForSingleObject(self.event.0, timeout_ms);
                 if wait != WAIT_OBJECT_0 {
                     CancelIo(self.handle.0);
-                    // Wait briefly for cancellation to complete before returning.
-                    let _ = GetOverlappedResult(self.handle.0, &ov, &mut readn, 1);
+                    // Wait briefly for cancellation/completion; keep the report if it raced and completed.
+                    let completed = GetOverlappedResult(self.handle.0, &ov, &mut readn, 1);
+                    if completed != 0 && readn > 0 {
+                        return Ok(Some(rx));
+                    }
                     return Ok(None);
                 }
                 if GetOverlappedResult(self.handle.0, &ov, &mut readn, 0) == 0 {
@@ -792,8 +801,17 @@ impl HidConnection {
     ) -> Result<(usize, Vec<String>), HidError> {
         let pkts = build_apply_transaction(payload);
         let mut logs = Vec::with_capacity(pkts.len());
+        let end_pkt = pkts.last();
         for (idx, pkt) in pkts.iter().enumerate() {
-            self.send_and_verify(pkt)?;
+            if let Err(e) = self.send_and_verify(pkt) {
+                // Always close an open transaction with End (FA 46 01) if a middle packet fails.
+                if idx > 0 && idx + 1 < pkts.len() {
+                    if let Some(end) = end_pkt {
+                        let _ = self.send_and_verify(end);
+                    }
+                }
+                return Err(e);
+            }
             logs.push(format!(
                 "TX[{:02}] {:02X} {:02X} {:02X} {:02X} {:02X} {:02X} -> ACK",
                 idx, pkt[0], pkt[1], pkt[2], pkt[3], pkt[4], pkt[5]

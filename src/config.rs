@@ -6,6 +6,10 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 #[cfg(windows)]
+use windows_sys::Win32::Storage::FileSystem::{
+    MoveFileExW, MOVEFILE_REPLACE_EXISTING, MOVEFILE_WRITE_THROUGH,
+};
+#[cfg(windows)]
 use windows_sys::Win32::System::Registry::{
     RegCloseKey, RegDeleteValueW, RegOpenKeyExW, RegQueryValueExW, RegSetValueExW,
     HKEY_CURRENT_USER, KEY_READ, KEY_WRITE, REG_SZ,
@@ -364,12 +368,10 @@ impl AppConfig {
     pub fn load_or_create() -> Self {
         let path = Self::config_path();
         let _ = migrate_legacy_config(&Self::legacy_config_path(), &path);
-        if let Ok(raw) = fs::read_to_string(&path) {
-            if let Ok(mut cfg) = serde_json::from_str::<AppConfig>(&raw) {
-                cfg.normalize();
-                cfg.tray.autostart = is_autostart_enabled();
-                return cfg;
-            }
+        if let Some(mut cfg) = Self::load_or_backup(&path) {
+            cfg.normalize();
+            cfg.tray.autostart = is_autostart_enabled();
+            return cfg;
         }
         let mut cfg = Self::default();
         // Best-effort import from the official SuperFrame app on first run (read-only).
@@ -378,6 +380,20 @@ impl AppConfig {
         cfg.tray.autostart = is_autostart_enabled();
         let _ = cfg.save();
         cfg
+    }
+
+    /// Load and parse config JSON from `path`. If the file exists but is corrupt,
+    /// preserve it as `<path>.bak` (best-effort) before returning `None`.
+    pub fn load_or_backup(path: &Path) -> Option<Self> {
+        let raw = fs::read_to_string(path).ok()?;
+        match serde_json::from_str::<AppConfig>(&raw) {
+            Ok(cfg) => Some(cfg),
+            Err(_) => {
+                let backup = backup_path_for(path);
+                let _ = fs::copy(path, &backup);
+                None
+            }
+        }
     }
 
     pub fn normalize(&mut self) {
@@ -392,13 +408,18 @@ impl AppConfig {
         if self.active_profile >= 5 {
             self.active_profile = 0;
         }
+        let default_stages = MouseProfile::factory_default(0).dpi_stages;
         for p in &mut self.profiles {
             if p.dpi_stages.len() != 8 {
-                let def = MouseProfile::factory_default(0);
                 while p.dpi_stages.len() < 8 {
-                    p.dpi_stages.push(def.dpi_stages[p.dpi_stages.len()].clone());
+                    p.dpi_stages.push(default_stages[p.dpi_stages.len()].clone());
                 }
                 p.dpi_stages.truncate(8);
+            }
+            for (i, stage) in p.dpi_stages.iter_mut().enumerate() {
+                if !is_valid_hex_color(&stage.color) {
+                    stage.color = default_stages[i].color.clone();
+                }
             }
             if p.active_dpi_index >= 8 {
                 p.active_dpi_index = 0;
@@ -411,15 +432,33 @@ impl AppConfig {
                 p.poll_rate_hz = 1000;
             }
         }
+        let l = &mut self.keyboard.lighting;
+        l.mode = l.mode.clamp(1, 20);
+        l.brightness = l.brightness.min(100);
+        l.speed = l.speed.min(4);
+        l.direction = if l.direction != 0 { 1 } else { 0 };
+        l.side_brightness = l.side_brightness.min(100);
+        l.side_mode = l.side_mode.min(3);
+        l.side_color = l.side_color.min(7);
     }
 
     pub fn save(&self) -> Result<(), String> {
-        let path = Self::config_path();
+        self.save_to_path(&Self::config_path())
+    }
+
+    /// Atomically write config JSON to `path` via a sibling `.tmp` file.
+    pub fn save_to_path(&self, path: &Path) -> Result<(), String> {
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent).map_err(|e| e.to_string())?;
         }
         let json = serde_json::to_string_pretty(self).map_err(|e| e.to_string())?;
-        fs::write(&path, json).map_err(|e| e.to_string())
+        let tmp = temp_path_for(path);
+        fs::write(&tmp, json.as_bytes()).map_err(|e| e.to_string())?;
+        if let Err(e) = replace_file_atomic(&tmp, path) {
+            let _ = fs::remove_file(&tmp);
+            return Err(e);
+        }
+        Ok(())
     }
 
     pub fn to_write_payload(&self, sensor_rev: u8) -> WriteProfilePayload {
@@ -615,6 +654,55 @@ fn parse_ini(content: &str) -> HashMap<String, String> {
     map
 }
 
+fn is_valid_hex_color(s: &str) -> bool {
+    let bytes = s.as_bytes();
+    bytes.len() == 7 && bytes[0] == b'#' && bytes[1..].iter().all(|b| b.is_ascii_hexdigit())
+}
+
+fn temp_path_for(path: &Path) -> PathBuf {
+    let mut name = path
+        .file_name()
+        .map(|n| n.to_os_string())
+        .unwrap_or_else(|| "config.json".into());
+    name.push(".tmp");
+    path.with_file_name(name)
+}
+
+fn backup_path_for(path: &Path) -> PathBuf {
+    let mut name = path
+        .file_name()
+        .map(|n| n.to_os_string())
+        .unwrap_or_else(|| "config.json".into());
+    name.push(".bak");
+    path.with_file_name(name)
+}
+
+#[cfg(windows)]
+fn replace_file_atomic(tmp: &Path, dst: &Path) -> Result<(), String> {
+    use std::os::windows::ffi::OsStrExt;
+    let tmp_w: Vec<u16> = tmp.as_os_str().encode_wide().chain(Some(0)).collect();
+    let dst_w: Vec<u16> = dst.as_os_str().encode_wide().chain(Some(0)).collect();
+    let ok = unsafe {
+        MoveFileExW(
+            tmp_w.as_ptr(),
+            dst_w.as_ptr(),
+            MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH,
+        )
+    };
+    if ok == 0 {
+        return Err(format!(
+            "MoveFileExW failed with error {}",
+            std::io::Error::last_os_error()
+        ));
+    }
+    Ok(())
+}
+
+#[cfg(not(windows))]
+fn replace_file_atomic(tmp: &Path, dst: &Path) -> Result<(), String> {
+    fs::rename(tmp, dst).map_err(|e| e.to_string())
+}
+
 #[cfg(windows)]
 pub fn is_autostart_enabled() -> bool {
     unsafe {
@@ -625,16 +713,42 @@ pub fn is_autostart_enabled() -> bool {
             return false;
         }
         let mut data_len = 0u32;
+        let mut val_type = 0u32;
         let rc = RegQueryValueExW(
             hkey,
             val_name.as_ptr(),
             std::ptr::null(),
-            std::ptr::null_mut(),
+            &mut val_type,
             std::ptr::null_mut(),
             &mut data_len,
         );
+        if rc != 0 || val_type != REG_SZ || data_len == 0 {
+            RegCloseKey(hkey);
+            return false;
+        }
+        let mut buf = vec![0u16; (data_len as usize).div_ceil(2)];
+        let rc2 = RegQueryValueExW(
+            hkey,
+            val_name.as_ptr(),
+            std::ptr::null(),
+            &mut val_type,
+            buf.as_mut_ptr() as *mut u8,
+            &mut data_len,
+        );
         RegCloseKey(hkey);
-        rc == 0 && data_len > 0
+        if rc2 != 0 {
+            return false;
+        }
+        let nul = buf.iter().position(|&c| c == 0).unwrap_or(buf.len());
+        let cmd = String::from_utf16_lossy(&buf[..nul]);
+        if cmd.trim().is_empty() {
+            return false;
+        }
+        if let Ok(cur_exe) = std::env::current_exe() {
+            let cur_lower = cur_exe.to_string_lossy().to_lowercase();
+            return cmd.to_lowercase().contains(&cur_lower);
+        }
+        true
     }
 }
 
@@ -815,5 +929,62 @@ mod tests {
         assert!(!target.exists());
 
         let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn atomic_save_and_corrupt_backup() {
+        let stamp = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root = std::env::temp_dir().join(format!("sf_hub_atom_{}_{}", std::process::id(), stamp));
+        let cfg_path = root.join("config.json");
+
+        let mut cfg = AppConfig::default();
+        cfg.active_profile = 3;
+        cfg.theme = "light".into();
+        cfg.save_to_path(&cfg_path).expect("atomic save succeeds");
+        assert!(!temp_path_for(&cfg_path).exists());
+
+        let loaded = AppConfig::load_or_backup(&cfg_path).expect("valid config reloads");
+        assert_eq!(loaded.active_profile, 3);
+        assert_eq!(loaded.theme, "light");
+
+        // Corrupt JSON should return None AND preserve the bad file in .bak
+        let bad = "{truncated";
+        fs::write(&cfg_path, bad).unwrap();
+        assert!(AppConfig::load_or_backup(&cfg_path).is_none());
+        let bak = backup_path_for(&cfg_path);
+        assert!(bak.exists());
+        assert_eq!(fs::read_to_string(&bak).unwrap(), bad);
+
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn normalize_clamps_keyboard_and_dpi_colors() {
+        let mut cfg = AppConfig::default();
+        cfg.keyboard.lighting.mode = 0;
+        cfg.keyboard.lighting.brightness = 250;
+        cfg.keyboard.lighting.speed = 9;
+        cfg.keyboard.lighting.direction = 5;
+        cfg.keyboard.lighting.side_brightness = 200;
+        cfg.keyboard.lighting.side_mode = 99;
+        cfg.keyboard.lighting.side_color = 99;
+        cfg.profiles[0].dpi_stages[0].color = r#"red"><script>"#.into();
+        cfg.profiles[0].dpi_stages[1].color = "#12abEF".into();
+
+        cfg.normalize();
+
+        let l = &cfg.keyboard.lighting;
+        assert_eq!(l.mode, 1);
+        assert_eq!(l.brightness, 100);
+        assert_eq!(l.speed, 4);
+        assert_eq!(l.direction, 1);
+        assert_eq!(l.side_brightness, 100);
+        assert_eq!(l.side_mode, 3);
+        assert_eq!(l.side_color, 7);
+        assert_eq!(cfg.profiles[0].dpi_stages[0].color, "#22D3EE");
+        assert_eq!(cfg.profiles[0].dpi_stages[1].color, "#12abEF");
     }
 }

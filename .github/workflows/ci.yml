@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Check UI JavaScript syntax
+        run: node --check ui/app.js
+
+      - name: Run app unit tests
+        run: cargo test --bin superframe-hub
+
+      - name: Build app and standalone installer
+        shell: pwsh
+        run: .\build-installer.ps1
+
+      - name: Run installer unit tests
+        run: cargo test --features installer-bundle --bin SuperFrame-Hub-Setup
+
+      - name: Generate SHA256SUMS.txt
+        shell: pwsh
+        run: |
+          $setupHash = (Get-FileHash -Algorithm SHA256 -Path dist\SuperFrame-Hub-Setup-1.0.0.exe).Hash.ToLower()
+          $appHash = (Get-FileHash -Algorithm SHA256 -Path target\release\superframe-hub.exe).Hash.ToLower()
+          @(
+            "$setupHash  SuperFrame-Hub-Setup-1.0.0.exe"
+            "$appHash  superframe-hub.exe"
+          ) | Set-Content -Path dist\SHA256SUMS.txt -Encoding ascii
+          Get-Content dist\SHA256SUMS.txt
+
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SuperFrame-Hub-Windows
+          path: |
+            dist\SuperFrame-Hub-Setup-1.0.0.exe
+            dist\SHA256SUMS.txt

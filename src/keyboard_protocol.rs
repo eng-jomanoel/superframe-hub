@@ -1,6 +1,9 @@
 use serde::{Deserialize, Serialize};
+#[cfg(windows)]
 use std::ffi::OsString;
+#[cfg(windows)]
 use std::os::windows::ffi::OsStringExt;
+#[cfg(windows)]
 use std::ptr;
 
 #[cfg(windows)]
@@ -211,9 +214,10 @@ pub fn build_lighting_write_packet(
     tx[19] = cfg.b;
     tx[20] = if cfg.knob_volume_mode { 0xFF } else { 0x00 };
     tx[21] = cfg.side_brightness.min(100);
-    tx[22] = cfg.side_mode;
-    if cfg.side_mode == 3 {
-        tx[24] = cfg.side_color;
+    let side_mode = cfg.side_mode.min(3);
+    tx[22] = side_mode;
+    if side_mode == 3 {
+        tx[24] = cfg.side_color.min(7);
     }
     let mut game_disable = template[26] & !0x07;
     if cfg.disable_win {
@@ -670,6 +674,14 @@ mod tests {
         let tx_rainbow = build_lighting_write_packet(&template, &cfg_rainbow);
         assert_eq!(tx_rainbow[22], 0);
         assert_eq!(tx_rainbow[24], template[24]);
+
+        // Out-of-range side_mode / side_color must clamp safely
+        let mut cfg_oob = cfg.clone();
+        cfg_oob.side_mode = 99;
+        cfg_oob.side_color = 42;
+        let tx_oob = build_lighting_write_packet(&template, &cfg_oob);
+        assert_eq!(tx_oob[22], 3);
+        assert_eq!(tx_oob[24], 7);
     }
 
     #[test]

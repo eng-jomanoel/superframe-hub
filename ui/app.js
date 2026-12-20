@@ -162,6 +162,19 @@ function applyTheme(theme, persist = false) {
   }
 }
 
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function safeHexColor(val, fallback = "#22D3EE") {
+  return /^#[0-9a-fA-F]{6}$/.test(String(val ?? "")) ? String(val) : fallback;
+}
+
 function activeProfile() {
   return state.config.profiles[state.config.active_profile];
 }
@@ -517,7 +530,7 @@ function renderDpiList(p) {
     card.innerHTML = `
       <div class="dpi-top">
         <div class="dpi-title">
-          <input type="color" class="color-dot" value="${stage.color}" data-i="${i}" />
+          <input type="color" class="color-dot" value="${safeHexColor(stage.color)}" data-i="${i}" />
           <span>Stage ${i + 1}</span>
         </div>
         <div class="dpi-actions">
